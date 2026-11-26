@@ -19,4 +19,4 @@ permissions:
 
 jobs:
   docs-lint:
-    uses: eco-ansible-content/collections-standards/.github/workflows/docs-lint.yml@262daf453f9213ba9761dfa54624be8b9ed41555 # 0.0.2
+    uses: eco-ansible-content/collections-standards/.github/workflows/docs-lint.yml@49c5370064753b62b01792f25473cf58b05b5d47 # 0.0.3
