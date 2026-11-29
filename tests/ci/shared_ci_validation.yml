@@ -1,0 +1,8 @@
+---
+- name: Validate shared CI for splunk.es
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Report the collection under test
+      ansible.builtin.debug:
+        msg: "Validate shared CI for splunk.es."
