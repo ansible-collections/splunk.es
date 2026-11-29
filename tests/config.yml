@@ -1,3 +1,4 @@
 ---
 modules:
-  python_requires: ">=3.10"
+  # All modules run through action plugins on the controller.
+  python_requires: controller

@@ -1,6 +1,6 @@
 # Splunk Enterprise Security Ansible Collection
 
-[![Collection Tests](https://github.com/ansible-collections/splunk.es/actions/workflows/tests.yml/badge.svg?event=schedule)](https://github.com/ansible-collections/splunk.es/actions/workflows/tests.yml)
+[![Units](https://github.com/ansible-collections/splunk.es/actions/workflows/units.yml/badge.svg)](https://github.com/ansible-collections/splunk.es/actions/workflows/units.yml)
 [![Integration Tests](https://github.com/ansible-collections/splunk.es/actions/workflows/network_integration.yml/badge.svg?branch=main&event=schedule)](https://github.com/ansible-collections/splunk.es/actions/workflows/network_integration.yml)
 [![SonarCloud Coverage](https://sonarcloud.io/api/project_badges/measure?project=ansible-collections_splunk.es&metric=coverage)](https://sonarcloud.io/project/overview?id=ansible-collections_splunk.es)
 
