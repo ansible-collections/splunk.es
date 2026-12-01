@@ -84,6 +84,8 @@ Name | Description
 [splunk.es.splunk_response_plan_execution](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_response_plan_execution_module.rst)|Apply response plans to investigations and manage tasks
 [splunk.es.splunk_response_plan_execution_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_response_plan_execution_info_module.rst)|Gather information about applied response plans on an investigation
 [splunk.es.splunk_response_plan_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_response_plan_info_module.rst)|Gather information about Splunk Enterprise Security response plans
+[splunk.es.splunk_threat_intelligence](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_threat_intelligence_module.rst)|Manage native threat intelligence sources
+[splunk.es.splunk_threat_intelligence_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_threat_intelligence_info_module.rst)|Query native threat intelligence sources
 
 <!--end collection content-->
 

@@ -1,0 +1,324 @@
+---
+- name: Set the source names and available test cases
+  ansible.builtin.set_fact:
+    ti_source_prefix: "ansible_ti_{{ now(utc=true, fmt='%Y%m%d%H%M%S') }}_{{ 999999 | random }}"
+    ti_test_sources: "{{ ti_source_cases | rejectattr('url', 'equalto', '') | list }}"
+
+- name: Test source management and information
+  vars:
+    ti_source_name: "{{ ti_source_prefix }}_{{ ti_source_case.suffix }}"
+  module_defaults:
+    splunk.es.splunk_threat_intelligence:
+      api_app: "{{ ti_test_api_app }}"
+    splunk.es.splunk_threat_intelligence_info:
+      api_app: "{{ ti_test_api_app }}"
+  block:
+    - name: Check source creation
+      splunk.es.splunk_threat_intelligence: &create_source
+        name: "{{ ti_source_name }}"
+        type: "{{ ti_source_case.type }}"
+        url: "{{ ti_source_case.url }}"
+        file_parser: "{{ ti_source_case.file_parser }}"
+        post_args: "{{ ti_source_case.post_args | default(omit) }}"
+        description: Ansible source test
+        is_threatintel: true
+        disabled: true
+        interval: '43200'
+        weight: 60
+      check_mode: true
+      register: ti_create_check
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the source after check mode
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+      register: ti_after_check
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify creation check mode
+      ansible.builtin.assert:
+        that:
+          - ti_create_check.results[ti_source_index].changed
+          - ti_create_check.results[ti_source_index].threat_intelligence.before is none
+          - ti_after_check.results[ti_source_index].sources | length == 0
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Create the source
+      splunk.es.splunk_threat_intelligence: *create_source
+      register: ti_created
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Repeat source creation
+      splunk.es.splunk_threat_intelligence: *create_source
+      register: ti_create_repeat
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the created source
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+        type: "{{ ti_source_case.type }}"
+        disabled: true
+      check_mode: true
+      register: ti_created_info
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query all sources
+      splunk.es.splunk_threat_intelligence_info:
+      register: ti_all_info
+
+    - name: Query enabled sources with the same name
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+        disabled: false
+      register: ti_enabled_info
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query a missing source
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}_missing"
+      register: ti_missing_info
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify creation and source queries
+      ansible.builtin.assert:
+        that:
+          - ti_created.results[ti_source_index].changed
+          - not ti_create_repeat.results[ti_source_index].changed
+          - ti_created_info.results[ti_source_index].sources | length == 1
+          - ti_created_info.results[ti_source_index].sources[0].url == ti_source_case.url
+          - ti_created_info.results[ti_source_index].sources[0].weight == 60
+          - ti_created_info.results[ti_source_index].sources[0].disabled
+          - ti_created_info.results[ti_source_index].sources[0].name == ti_source_name
+          - ti_created_info.results[ti_source_index].sources[0].description == 'Ansible source test'
+          - not ti_created_info.results[ti_source_index].changed
+          - not ti_all_info.changed
+          - ti_source_name in (ti_all_info.sources | map(attribute='name') | list)
+          - not ti_enabled_info.results[ti_source_index].changed
+          - ti_enabled_info.results[ti_source_index].sources | length == 0
+          - not ti_missing_info.results[ti_source_index].changed
+          - ti_missing_info.results[ti_source_index].sources | length == 0
+          - >-
+            ti_source_case.post_args is not defined or
+            ti_created_info.results[ti_source_index].sources[0].post_args == 'VALUE_SPECIFIED_IN_NO_LOG_PARAMETER'
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Check a partial update
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        weight: 75
+      check_mode: true
+      register: ti_update_check
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the source after update check mode
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+      register: ti_before_update
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify the update check
+      ansible.builtin.assert:
+        that:
+          - ti_update_check.results[ti_source_index].changed
+          - ti_update_check.results[ti_source_index].threat_intelligence.after.weight == 75
+          - ti_before_update.results[ti_source_index].sources[0].weight == 60
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Apply a partial update
+      splunk.es.splunk_threat_intelligence: &update_source
+        name: "{{ ti_source_name }}"
+        description: Updated Ansible source test
+        weight: 75
+        retries: 0
+      register: ti_updated
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Repeat the partial update
+      splunk.es.splunk_threat_intelligence: *update_source
+      register: ti_update_repeat
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the updated source
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+      register: ti_updated_info
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify the partial update
+      ansible.builtin.assert:
+        that:
+          - ti_updated.results[ti_source_index].changed
+          - not ti_update_repeat.results[ti_source_index].changed
+          - ti_updated_info.results[ti_source_index].sources[0].weight == 75
+          - ti_updated_info.results[ti_source_index].sources[0].retries == 0
+          - ti_updated_info.results[ti_source_index].sources[0].url == ti_source_case.url
+          - ti_updated_info.results[ti_source_index].sources[0].interval == '43200'
+          - ti_updated_info.results[ti_source_index].sources[0].disabled
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Clear a string option
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        description: ""
+      register: ti_cleared
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Repeat the string reset
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        description: ""
+      register: ti_clear_repeat
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify the string reset
+      ansible.builtin.assert:
+        that:
+          - ti_cleared.results[ti_source_index].changed
+          - not ti_clear_repeat.results[ti_source_index].changed
+          - ti_cleared.results[ti_source_index].threat_intelligence.after.description | default('') == ''
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Check source deletion
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        state: absent
+      check_mode: true
+      register: ti_delete_check
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the source after deletion check mode
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+      register: ti_before_delete
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify deletion check mode
+      ansible.builtin.assert:
+        that:
+          - ti_delete_check.results[ti_source_index].changed
+          - ti_delete_check.results[ti_source_index].threat_intelligence.after is none
+          - ti_before_delete.results[ti_source_index].sources | length == 1
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Delete the source
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        state: absent
+      register: ti_deleted
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Repeat source deletion
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        state: absent
+      register: ti_delete_repeat
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Query the deleted source
+      splunk.es.splunk_threat_intelligence_info:
+        name: "{{ ti_source_name }}"
+      register: ti_deleted_info
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
+
+    - name: Verify deletion and idempotence
+      ansible.builtin.assert:
+        that:
+          - ti_deleted.results[ti_source_index].changed
+          - not ti_delete_repeat.results[ti_source_index].changed
+          - ti_deleted_info.results[ti_source_index].sources | length == 0
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        index_var: ti_source_index
+        label: "{{ ti_source_case.suffix }}"
+
+  always:
+    - name: Remove the test source
+      splunk.es.splunk_threat_intelligence:
+        name: "{{ ti_source_name }}"
+        state: absent
+      loop: "{{ ti_test_sources }}"
+      loop_control:
+        loop_var: ti_source_case
+        label: "{{ ti_source_case.suffix }}"
