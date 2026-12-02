@@ -1,0 +1,36 @@
+---
+ti_source_cases:
+  - suffix: csv
+    type: threatlist
+    url: https://example.invalid/company.csv
+    file_parser: line
+  - suffix: stix
+    type: threatlist
+    url: https://example.invalid/company.xml
+    file_parser: stix
+  - suffix: stix2
+    type: threatlist
+    url: https://example.invalid/company.json
+    file_parser: auto
+  - suffix: openioc
+    type: threatlist
+    url: https://example.invalid/company.ioc
+    file_parser: ioc
+  - suffix: taxii
+    type: taxii
+    url: https://example.invalid/taxii
+    file_parser: auto
+    post_args: 'collection="company" earliest="-1y"'
+  - suffix: taxii2
+    type: taxii2
+    url: https://example.invalid/taxii2/collections/company/
+    file_parser: auto
+    post_args: 'earliest="-1y"'
+  - suffix: lookup
+    type: threatlist
+    url: lookup://local_ip_intel
+    file_parser: line
+  - suffix: local
+    type: threatlist
+    url: "{{ ti_test_local_file_url }}"
+    file_parser: line

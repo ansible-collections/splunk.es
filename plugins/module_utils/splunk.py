@@ -36,7 +36,13 @@ except ImportError:
 from ansible_collections.splunk.es.plugins.module_utils import dict_utils as utils
 
 
-def check_argspec(action_module, result, documentation):
+def check_argspec(
+    action_module,
+    result,
+    documentation,
+    remove_empty=True,
+    schema_conditionals=None,
+):
     """Validate module arguments against the argspec.
 
     Common helper function for action plugins to validate arguments.
@@ -45,6 +51,8 @@ def check_argspec(action_module, result, documentation):
         action_module: The action plugin instance (self in ActionModule).
         result: The result dictionary to update on validation failure.
         documentation: The DOCUMENTATION string from the module.
+        remove_empty: Remove empty values before validation when true.
+        schema_conditionals: Optional argument validation settings.
 
     Returns:
         True if validation passed, False if validation failed.
@@ -57,9 +65,14 @@ def check_argspec(action_module, result, documentation):
         )
         return False
     aav = AnsibleArgSpecValidator(
-        data=utils.remove_empties(action_module._task.args),
+        data=(
+            utils.remove_empties(action_module._task.args)
+            if remove_empty
+            else action_module._task.args
+        ),
         schema=documentation,
         schema_format="doc",
+        schema_conditionals=schema_conditionals,
         name=action_module._task.action,
     )
     valid, errors, action_module._task.args = aav.validate()

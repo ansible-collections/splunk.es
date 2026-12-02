@@ -1,0 +1,5 @@
+---
+testcase: "*"
+ti_test_api_app: SA-ThreatIntelligence
+# Set this URL to an existing CSV file on the Splunk server.
+ti_test_local_file_url: ""
