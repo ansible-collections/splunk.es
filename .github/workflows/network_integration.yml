@@ -2,10 +2,7 @@
 name: "Network Integration Tests"
 
 concurrency:
-  group: >-
-    ${{ github.actor == 'pre-commit-ci[bot]'
-    && format('integration-bot-{0}', github.run_id)
-    || format('integration-{0}', github.event.pull_request.number || github.run_id) }}
+  group: integration-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 on:
@@ -30,7 +27,6 @@ jobs:
     # self-hosted runner resources are made available to PR code.
     environment:
       name: ${{ github.event_name == 'schedule' && 'eco-splunk-daily' || 'eco-splunk-protected' }}
-    if: github.actor != 'pre-commit-ci[bot]'
     steps:
       - run: echo "Deployment approved"
 
@@ -39,7 +35,7 @@ jobs:
     runs-on: [self-hosted]
     needs:
       - approve
-    if: github.actor != 'pre-commit-ci[bot]' && always() && needs.approve.result == 'success'
+    if: always() && needs.approve.result == 'success'
     strategy:
       fail-fast: false
       max-parallel: 1

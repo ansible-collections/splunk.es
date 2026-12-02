@@ -28,7 +28,6 @@ build_ignore:
   - .github
   - .gitignore
   - .isort.cfg
-  - .pre-commit-config.yaml
   - .prettierignore
   - .pytest_cache
   - .ruff_cache
