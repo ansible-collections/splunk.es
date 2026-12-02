@@ -159,6 +159,74 @@ def _normalize_source_entry(request: Any, entry: Any) -> tuple[str, dict[str, An
     return entry["name"], source
 
 
+def _source_entries(request: Any, response: Any) -> list[dict[str, Any]]:
+    """Validate the source response and return its entries."""
+    if not isinstance(response, dict) or not isinstance(response.get("entry"), list):
+        return request.module.fail_json(
+            msg="Splunk did not return a source list. Check the TI app and endpoint.",
+        )
+
+    return response["entry"]
+
+
+def _pagination_total(request: Any, response: dict[str, Any], default: int) -> int:
+    """Validate pagination metadata and return the total number of sources.
+
+    Omitted metadata uses the number of sources read so far.
+    """
+    paging = response.get("paging", {})
+    if not isinstance(paging, dict):
+        return request.module.fail_json(msg="Splunk returned invalid source pagination metadata.")
+
+    total = paging.get("total", default)
+    valid_type = isinstance(total, (int, str)) and not isinstance(total, bool)
+    try:
+        if valid_type and re.fullmatch(r"[0-9]+", str(total).strip()):
+            return int(total)
+    except ValueError:
+        pass
+
+    return request.module.fail_json(msg="Splunk returned an invalid source pagination total.")
+
+
+def read_source(
+    request: Any,
+    base: str,
+    name: str,
+) -> tuple[str, Optional[dict[str, Any]]]:
+    """Read one source and retain the name used by the API.
+
+    Args:
+        request: The request helper used to read sources and report failures.
+        base: The source collection endpoint.
+        name: The source name, with or without the API prefix.
+
+    Returns:
+        The server name and normalized source, or None for an absent source.
+    """
+    response = request.get_by_path(source_path(base, name))
+    if response == {}:
+        # Confirm that the collection exists before accepting an absent source.
+        probe = request.get_by_path(base, query_params={"count": 1})
+        entries = _source_entries(request, probe)
+        _pagination_total(request, probe, len(entries))
+        return name, None
+
+    entries = _source_entries(request, response)
+    if not entries:
+        return name, None
+    if len(entries) > 1:
+        return request.module.fail_json(
+            msg="Multiple sources match the name in the selected app.",
+        )
+
+    server_name, source = _normalize_source_entry(request, entries[0])
+    if source["name"] != name.removeprefix("threatlist://"):
+        return request.module.fail_json(msg="Splunk returned a different source than requested.")
+
+    return server_name, source
+
+
 def read_sources(request: Any, base: str) -> list[tuple[str, dict[str, Any]]]:
     """Read all source pages and retain the names used by the API.
 
@@ -174,18 +242,13 @@ def read_sources(request: Any, base: str) -> list[tuple[str, dict[str, Any]]]:
 
     while True:
         response = request.get_by_path(base, query_params={"count": 0, "offset": offset})
-        if not isinstance(response, dict) or not isinstance(response.get("entry"), list):
-            request.module.fail_json(
-                msg="Splunk did not return a source list. Check the TI app and endpoint.",
-            )
-
-        entries = response["entry"]
+        entries = _source_entries(request, response)
         for entry in entries:
             sources.append(_normalize_source_entry(request, entry))
 
         # Follow paging if the server limits a count=0 request.
         offset += len(entries)
-        total = int(response.get("paging", {}).get("total", offset))
+        total = _pagination_total(request, response, offset)
         if offset >= total:
             return sources
         if not entries:

@@ -41,21 +41,31 @@ def source_api(monkeypatch):
         if name.startswith("threatlist://"):
             name = name.split("://", 1)[1]
         if method == "GET":
-            return 200, {
-                "entry": [
-                    {
-                        "name": "threatlist://" + key,
-                        "content": {
-                            "description": "",
-                            "type": "threatlist",
-                            "url": "https://intel.example.com/feed",
-                            **copy.deepcopy(value),
-                        },
-                    }
-                    for key, value in records.items()
-                ],
-                "paging": {"total": len(records)},
-            }
+            if path.endswith("/threatlist"):
+                items = list(records.items())
+            elif name in records:
+                items = [(name, records[name])]
+            else:
+                return 404, "Could not find object"
+            entries = [
+                {
+                    "name": "threatlist://" + key,
+                    "content": {
+                        "description": "",
+                        "type": "threatlist",
+                        "url": "https://intel.example.com/feed",
+                        **copy.deepcopy(value),
+                    },
+                }
+                for key, value in items
+            ]
+            total = len(entries)
+            params = parse_qs(urlsplit(uri).query)
+            offset = int(params.get("offset", [0])[0])
+            count = int(params.get("count", [0])[0])
+            end = offset + count if count else None
+            entries = entries[offset:end]
+            return 200, {"entry": entries, "paging": {"total": total}}
         if method == "POST":
             data = {
                 key: value[0] for key, value in parse_qs(payload, keep_blank_values=True).items()
@@ -834,3 +844,41 @@ def test_api_errors_redact_encoded_and_decoded_url_credentials(source_api, store
     assert "secret%2Bvalue" not in str(error.value)
     assert "secret+value" not in str(error.value)
     assert "403" in str(error.value)
+
+
+@pytest.mark.parametrize("disabled", [None, True])
+def test_existing_source_updates_use_only_named_reads(source_api, disabled):
+    source_api[0].update(
+        {
+            "company": {"weight": "60", "disabled": "0"},
+            "unrelated": {"weight": "25"},
+        },
+    )
+    args = {"name": "company", "weight": 80}
+    if disabled is not None:
+        args["disabled"] = disabled
+    assert run(args)["changed"] is True
+    reads = [call for call in source_api[1] if call[0] == "GET"]
+    assert len(reads) == (2 if disabled is None else 3)
+    assert all(urlsplit(call[1]).path == BASE + "/company" for call in reads)
+    assert source_api[0]["unrelated"] == {"weight": "25"}
+
+
+def test_source_not_found_does_not_hide_unavailable_app(source_api):
+    source_api[2].send_request.side_effect = [
+        (404, "Object not found"),
+        (404, "Application does not exist"),
+    ]
+    with pytest.raises(AnsibleActionFail, match="404"):
+        run({"name": "company", "state": "absent"})
+
+
+def test_mismatched_source_name_prevents_writes(source_api):
+    source_api[2].send_request.return_value = (
+        200,
+        {"entry": [{"name": "other", "content": {"weight": "60"}}]},
+    )
+    source_api[2].send_request.side_effect = None
+    with pytest.raises(AnsibleActionFail, match="different source"):
+        run({"name": "company", "weight": 80})
+    assert source_api[2].send_request.call_count == 1

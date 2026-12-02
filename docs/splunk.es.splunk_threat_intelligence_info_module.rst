@@ -312,8 +312,41 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-cell">
-      <p>The matching source configurations. POST arguments are redacted.</p>
+      <p>The supported source configurations that match the filters.</p>
+      <p>Returned dictionaries contain only supported fields that Splunk supplies.</p>
+      <p>Unavailable fields, null values, and empty optional integer settings are omitted.</p>
+      <p>Boolean and integer settings use their documented types. The polling interval is a string.</p>
+      <p>Status fields retain the types and formats supplied by Splunk.</p>
+      <p>Credentials are masked in returned values.</p>
       <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/delim_regex"></div>
+      <p class="ansible-option-title"><strong>delim_regex</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/delim_regex" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The regular expression that separates fields in a line.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/description"></div>
+      <p class="ansible-option-title"><strong>description</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/description" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The description of the source.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
     </div></td>
   </tr>
   <tr class="row-odd">
@@ -327,7 +360,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
       <p>Whether the source is disabled.</p>
-      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
     </div></td>
   </tr>
   <tr class="row-even">
@@ -336,12 +369,208 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       <p class="ansible-option-title"><strong>download_status</strong></p>
       <a class="ansibleOptionLink" href="#return-sources/download_status" title="Permalink to this return value"></a>
       <p class="ansible-option-type-line">
+        <span class="ansible-option-type">any</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The download status reported by Splunk.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/encoding"></div>
+      <p class="ansible-option-title"><strong>encoding</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/encoding" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
         <span class="ansible-option-type">string</span>
       </p>
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
-      <p>The download status, when Splunk supplies it.</p>
-      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
+      <p>The intelligence file encoding.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/extract_regex"></div>
+      <p class="ansible-option-title"><strong>extract_regex</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/extract_regex" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The regular expression that extracts fields from a line.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/fields"></div>
+      <p class="ansible-option-title"><strong>fields</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/fields" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The native field mapping, such as <code class='docutils literal notranslate'>ip:$1,description:$2</code>.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/file_parser"></div>
+      <p class="ansible-option-title"><strong>file_parser</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/file_parser" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The native file parser.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/host"></div>
+      <p class="ansible-option-title"><strong>host</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/host" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The host value for input events.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/ignore_regex"></div>
+      <p class="ansible-option-title"><strong>ignore_regex</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/ignore_regex" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The regular expression that identifies lines to ignore.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/index"></div>
+      <p class="ansible-option-title"><strong>index</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/index" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The index for input events.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/initial_delay"></div>
+      <p class="ansible-option-title"><strong>initial_delay</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/initial_delay" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The delay before the first download, in seconds.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/interval"></div>
+      <p class="ansible-option-title"><strong>interval</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/interval" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The polling interval in seconds or a cron schedule.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/is_threatintel"></div>
+      <p class="ansible-option-title"><strong>is_threatintel</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/is_threatintel" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">boolean</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>Whether Splunk processes the source as threat intelligence.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/last_download"></div>
+      <p class="ansible-option-title"><strong>last_download</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/last_download" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">any</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>Data about the last download, as reported by Splunk.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/last_download_time"></div>
+      <p class="ansible-option-title"><strong>last_download_time</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/last_download_time" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">any</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The last download time reported by Splunk.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/max_age"></div>
+      <p class="ansible-option-title"><strong>max_age</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/max_age" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The retention period as a relative time, such as <code class='docutils literal notranslate'>-30d</code>.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/max_size"></div>
+      <p class="ansible-option-title"><strong>max_size</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/max_size" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The maximum download size, in bytes.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
     </div></td>
   </tr>
   <tr class="row-odd">
@@ -354,11 +583,250 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
-      <p>The source name.</p>
+      <p>The source name without the <code class='docutils literal notranslate'>threatlist://</code> prefix.</p>
       <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
     </div></td>
   </tr>
   <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/post_args"></div>
+      <p class="ansible-option-title"><strong>post_args</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/post_args" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>Space-separated POST arguments in the native format <code class='docutils literal notranslate'>key="value"</code>.</p>
+      <p>Nonempty values are masked because POST arguments can contain credentials.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/proxy_password"></div>
+      <p class="ansible-option-title"><strong>proxy_password</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/proxy_password" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The proxy password, masked when nonempty.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/proxy_port"></div>
+      <p class="ansible-option-title"><strong>proxy_port</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/proxy_port" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The proxy port.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/proxy_server"></div>
+      <p class="ansible-option-title"><strong>proxy_server</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/proxy_server" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The proxy hostname or IP address.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/proxy_user"></div>
+      <p class="ansible-option-title"><strong>proxy_user</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/proxy_user" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The proxy user in Splunk Credential Management.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/proxy_user_realm"></div>
+      <p class="ansible-option-title"><strong>proxy_user_realm</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/proxy_user_realm" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The realm of the proxy credential.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/retries"></div>
+      <p class="ansible-option-title"><strong>retries</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/retries" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The maximum number of download retries.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/retry_interval"></div>
+      <p class="ansible-option-title"><strong>retry_interval</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/retry_interval" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The delay between download retries, in seconds.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/sinkhole"></div>
+      <p class="ansible-option-title"><strong>sinkhole</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/sinkhole" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">boolean</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>Whether Splunk deletes downloaded files after processing.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/site_password"></div>
+      <p class="ansible-option-title"><strong>site_password</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/site_password" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The remote site password, masked when nonempty.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/site_user"></div>
+      <p class="ansible-option-title"><strong>site_user</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/site_user" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The remote site user in Splunk Credential Management.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/site_user_realm"></div>
+      <p class="ansible-option-title"><strong>site_user_realm</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/site_user_realm" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The realm of the remote site credential.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/skip_header_lines"></div>
+      <p class="ansible-option-title"><strong>skip_header_lines</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/skip_header_lines" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The number of header lines to skip.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/source"></div>
+      <p class="ansible-option-title"><strong>source</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/source" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The source value for input events.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/sourcetype"></div>
+      <p class="ansible-option-title"><strong>sourcetype</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/sourcetype" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The source type for input events.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/status"></div>
+      <p class="ansible-option-title"><strong>status</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/status" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">any</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The processing status reported by Splunk.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/timeout"></div>
+      <p class="ansible-option-title"><strong>timeout</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/timeout" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The download timeout, in seconds.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
     <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
       <div class="ansibleOptionAnchor" id="return-sources/type"></div>
       <p class="ansible-option-title"><strong>type</strong></p>
@@ -369,10 +837,10 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
       <p>The native source type.</p>
-      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
     </div></td>
   </tr>
-  <tr class="row-odd">
+  <tr class="row-even">
     <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
       <div class="ansibleOptionAnchor" id="return-sources/url"></div>
       <p class="ansible-option-title"><strong>url</strong></p>
@@ -382,8 +850,37 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
-      <p>The source URL.</p>
-      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
+      <p>The feed URL, local file URL, or lookup URL.</p>
+      <p>URL passwords and sensitive query values are masked.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-odd">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/user_agent"></div>
+      <p class="ansible-option-title"><strong>user_agent</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/user_agent" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">string</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The HTTP user agent, in the format <code class='docutils literal notranslate'>name/version</code>.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
+    </div></td>
+  </tr>
+  <tr class="row-even">
+    <td><div class="ansible-option-indent"></div><div class="ansible-option-cell">
+      <div class="ansibleOptionAnchor" id="return-sources/weight"></div>
+      <p class="ansible-option-title"><strong>weight</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources/weight" title="Permalink to this return value"></a>
+      <p class="ansible-option-type-line">
+        <span class="ansible-option-type">integer</span>
+      </p>
+    </div></td>
+    <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
+      <p>The source weight, from 1 through 100.</p>
+      <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> when available</p>
     </div></td>
   </tr>
 

@@ -20,7 +20,7 @@ from ansible_collections.splunk.es.plugins.module_utils.threat_intelligence impo
     SOURCE_FIELDS,
     build_source_api_path,
     normalize_source,
-    read_sources,
+    read_source,
     redact_source,
     sensitive_values,
     source_path,
@@ -122,31 +122,6 @@ class ActionModule(ActionBase):
 
         return payload
 
-    def _get_source(
-        self,
-        conn_request: SplunkRequest,
-        name: str,
-    ) -> tuple[str, Optional[dict[str, Any]]]:
-        """Get one source by its exact name in the selected app.
-
-        Args:
-            conn_request: The Splunk request helper.
-            name: The source name without the API prefix.
-
-        Returns:
-            The server name and source configuration. An absent source has configuration None.
-        """
-        matches = [
-            (server_name, source)
-            for server_name, source in read_sources(conn_request, self.api_object)
-            if source["name"] == name
-        ]
-
-        if len(matches) > 1:
-            self.fail_json(msg="Multiple sources match the name in the selected app.")
-
-        return matches[0] if matches else (name, None)
-
     def _verify_source_update(
         self,
         conn_request: SplunkRequest,
@@ -163,16 +138,12 @@ class ActionModule(ActionBase):
         Returns:
             The source configuration returned by Splunk after the write.
         """
-        matches = [
-            source
-            for _server_name, source in read_sources(conn_request, self.api_object)
-            if source["name"] == name
-        ]
+        _server_name, after = read_source(conn_request, self.api_object, name)
+        if after is None:
+            return self.fail_json(
+                msg="Splunk did not return the source after the configuration change.",
+            )
 
-        if len(matches) != 1:
-            self.fail_json(msg="Splunk did not return the source after the configuration change.")
-
-        after = matches[0]
         if self._get_source_changes(after, changes):
             self.fail_json(msg="Splunk did not apply the requested source settings.")
 
@@ -213,7 +184,7 @@ class ActionModule(ActionBase):
         if "disabled" not in settings:
             return
 
-        server_name, current = self._get_source(conn_request, name)
+        server_name, current = read_source(conn_request, self.api_object, name)
         if current is None:
             return self.fail_json(
                 msg="Splunk did not return the source after the configuration change.",
@@ -361,7 +332,7 @@ class ActionModule(ActionBase):
             action_module=self,
             connection=Connection(self._connection.socket_path),
         )
-        server_name, before = self._get_source(conn_request, desired["name"])
+        server_name, before = read_source(conn_request, self.api_object, desired["name"])
         self._sensitive_values = sensitive_values(before or {})
 
         if self._task.args["state"] == "absent":

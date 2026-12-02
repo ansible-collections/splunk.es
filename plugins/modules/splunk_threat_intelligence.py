@@ -310,14 +310,23 @@ EXAMPLES = r"""
 
 RETURN = r"""
 threat_intelligence:
-  description: The source configuration before and after execution. Sensitive POST arguments are redacted.
+  description:
+  - The source configuration before and after execution. Credentials are masked in returned values.
+  - Both dictionaries use the C(sources) return schema documented by M(splunk.es.splunk_threat_intelligence_info).
+  - Unavailable fields, null values, and empty optional integer settings are omitted from each dictionary.
   returned: success
   type: dict
   contains:
     before:
-      description: The previous source configuration. This value is null for a new source.
+      description:
+      - The previous source configuration, with the documented source keys and normalized value types.
+      - This value is null when the source did not exist.
       type: dict
     after:
-      description: The resulting source configuration. This value is null after deletion.
+      description:
+      - The resulting source configuration, with the documented source keys and normalized value types.
+      - This value is null after deletion or when an absent source remains absent.
+      - In check mode, this dictionary contains the predicted configuration and the fields known before execution.
+      - For creation in check mode, Splunk defaults are unavailable and only supplied source settings are returned.
       type: dict
 """

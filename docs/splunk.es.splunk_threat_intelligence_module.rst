@@ -850,7 +850,9 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-cell">
-      <p>The source configuration before and after execution. Sensitive POST arguments are redacted.</p>
+      <p>The source configuration before and after execution. Credentials are masked in returned values.</p>
+      <p>Both dictionaries use the <code class='docutils literal notranslate'>sources</code> return schema documented by <a href='../../splunk/es/splunk_threat_intelligence_info_module.html' class='module'>splunk.es.splunk_threat_intelligence_info</a>.</p>
+      <p>Unavailable fields, null values, and empty optional integer settings are omitted from each dictionary.</p>
       <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
     </div></td>
   </tr>
@@ -864,7 +866,10 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
-      <p>The resulting source configuration. This value is null after deletion.</p>
+      <p>The resulting source configuration, with the documented source keys and normalized value types.</p>
+      <p>This value is null after deletion or when an absent source remains absent.</p>
+      <p>In check mode, this dictionary contains the predicted configuration and the fields known before execution.</p>
+      <p>For creation in check mode, Splunk defaults are unavailable and only supplied source settings are returned.</p>
       <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
     </div></td>
   </tr>
@@ -878,7 +883,8 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
       </p>
     </div></td>
     <td><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
-      <p>The previous source configuration. This value is null for a new source.</p>
+      <p>The previous source configuration, with the documented source keys and normalized value types.</p>
+      <p>This value is null when the source did not exist.</p>
       <p class="ansible-option-line"><strong class="ansible-option-returned-bold">Returned:</strong> success</p>
     </div></td>
   </tr>
