@@ -215,7 +215,9 @@ class ActionModule(ActionBase):
 
         server_name, current = self._get_source(conn_request, name)
         if current is None:
-            self.fail_json(msg="Splunk did not return the source after the configuration change.")
+            return self.fail_json(
+                msg="Splunk did not return the source after the configuration change.",
+            )
         if current.get("disabled") == settings["disabled"]:
             return
 

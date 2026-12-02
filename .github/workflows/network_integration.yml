@@ -51,6 +51,7 @@ jobs:
           - stable-2.19
           - stable-2.20
           - stable-2.21
+          - stable-2.22
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

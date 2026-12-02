@@ -579,14 +579,23 @@ def test_update_errors_redact_stored_post_secrets(source_api):
     assert "unit-secret" not in str(error.value)
 
 
-def test_missing_source_after_write_fails(source_api):
+@pytest.mark.parametrize("disabled", [None, False, True])
+def test_missing_source_after_write_fails(source_api, disabled):
     source_api[2].send_request.side_effect = [
         (200, {"entry": []}),
         (201, {}),
         (200, {"entry": []}),
     ]
+    args = {"name": "company", "url": "lookup://local_ip_intel", "type": "threatlist"}
+    if disabled is not None:
+        args["disabled"] = disabled
     with pytest.raises(AnsibleActionFail, match="after the configuration change"):
-        run({"name": "company", "url": "lookup://local_ip_intel", "type": "threatlist"})
+        run(args)
+    assert [call.args[0] for call in source_api[2].send_request.call_args_list] == [
+        "GET",
+        "POST",
+        "GET",
+    ]
 
 
 @pytest.mark.parametrize("interval", [3600, 3600.0, "3600.0"])
