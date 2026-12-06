@@ -39,5 +39,6 @@ def test_non_json_permission_error_retains_its_status():
 def test_connection_failure_is_not_reported_as_missing_resource():
     connection = MagicMock()
     connection.send.side_effect = AnsibleConnectionFailure("The connection was reset.")
+    api = HttpApi(connection)
     with pytest.raises(AnsibleConnectionFailure):
-        HttpApi(connection).send_request("GET", "/resource")
+        api.send_request("GET", "/resource")

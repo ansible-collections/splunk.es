@@ -17,6 +17,7 @@ from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
 
 from ansible_collections.splunk.es.plugins.module_utils.lookup_table import (
+    LOOKUP_RESOURCE,
     describe,
     namespace,
     read_rows,
@@ -69,7 +70,7 @@ class ActionModule(ActionBase):
             self.fail_json("offset and limit must not be negative.")
 
         base = namespace(params, wildcard=True)
-        endpoint = request.resource_path(base, "data/transforms/lookups", params.get("name"))
+        endpoint = request.resource_path(base, LOOKUP_RESOURCE, params.get("name"))
         tables = []
 
         for entry in request.get_resource_entries(endpoint):

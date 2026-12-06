@@ -34,14 +34,7 @@ display = Display()
 class ActionModule(ActionBase):
     """Read asset or identity source registrations."""
 
-    def fail_json(self, msg: str) -> None:
-        """Raise a domain error for a failed REST request.
-
-        Args:
-            msg: The failure message from the request helper.
-        """
-
-        fail(msg)
+    fail_json = staticmethod(fail)
 
     def run(
         self,

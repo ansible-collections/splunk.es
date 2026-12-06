@@ -28,7 +28,11 @@ from ansible_collections.splunk.es.plugins.module_utils.asset_identity_source im
     read_sources,
     validate_backing,
 )
-from ansible_collections.splunk.es.plugins.module_utils.splunk import SplunkRequest, check_argspec
+from ansible_collections.splunk.es.plugins.module_utils.splunk import (
+    FORM_CONTENT_TYPE,
+    SplunkRequest,
+    check_argspec,
+)
 
 from ansible_collections.splunk.es.plugins.modules.splunk_asset_identity_source import DOCUMENTATION
 
@@ -38,14 +42,7 @@ display = Display()
 class ActionModule(ActionBase):
     """Manage one asset or identity source registration."""
 
-    def fail_json(self, msg: str) -> None:
-        """Raise a domain error for a failed REST request.
-
-        Args:
-            msg: The failure message from the request helper.
-        """
-
-        fail(msg)
+    fail_json = staticmethod(fail)
 
     def run(
         self,
@@ -162,7 +159,7 @@ class ActionModule(ActionBase):
             endpoint,
             data=data,
             json_payload=False,
-            content_type="application/x-www-form-urlencoded",
+            content_type=FORM_CONTENT_TYPE,
         )
 
         enabled = self._supplied(params, "enabled", before["enabled"] if before else False)
@@ -171,7 +168,7 @@ class ActionModule(ActionBase):
             request.resource_path(base, RESOURCE, name) + ("/enable" if enabled else "/disable"),
             data={},
             json_payload=False,
-            content_type="application/x-www-form-urlencoded",
+            content_type=FORM_CONTENT_TYPE,
         )
 
     def _source_operation(
@@ -304,7 +301,7 @@ class ActionModule(ActionBase):
                 request.resource_path(base, RESOURCE, name),
                 data=data,
                 json_payload=False,
-                content_type="application/x-www-form-urlencoded",
+                content_type=FORM_CONTENT_TYPE,
             )
 
     def _source_changes(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -353,10 +350,10 @@ class ActionModule(ActionBase):
             definition = request.get_resource(
                 request.resource_path(base, "data/transforms/lookups", params["lookup"])
             )
-            if definition is None:
+            if definition is not None:
+                validate_backing({"lookup": params["lookup"], **definition["content"]})
+            else:
                 fail("The attached lookup definition does not exist.")
-
-            validate_backing({"lookup": params["lookup"], **definition["content"]})
         else:
             fail(
                 "Creating a source requires lookup. Create the table with splunk_lookup_table first."

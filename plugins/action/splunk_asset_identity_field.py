@@ -32,7 +32,11 @@ from ansible_collections.splunk.es.plugins.module_utils.asset_identity_field imp
     FIELD_FLAGS,
     read_spec,
 )
-from ansible_collections.splunk.es.plugins.module_utils.splunk import SplunkRequest, check_argspec
+from ansible_collections.splunk.es.plugins.module_utils.splunk import (
+    FORM_CONTENT_TYPE,
+    SplunkRequest,
+    check_argspec,
+)
 
 from ansible_collections.splunk.es.plugins.modules.splunk_asset_identity_field import DOCUMENTATION
 
@@ -42,14 +46,7 @@ display = Display()
 class ActionModule(ActionBase):
     """Manage one custom asset or identity field."""
 
-    def fail_json(self, msg: str) -> None:
-        """Raise a domain error for a failed REST request.
-
-        Args:
-            msg: The failure message from the request helper.
-        """
-
-        fail(msg)
+    fail_json = staticmethod(fail)
 
     def run(
         self,
@@ -242,7 +239,7 @@ class ActionModule(ActionBase):
             base + "/configs/conf-inputs/identity_manager",
             data={"field_spec": json.dumps(after)},
             json_payload=False,
-            content_type="application/x-www-form-urlencoded",
+            content_type=FORM_CONTENT_TYPE,
         )
 
         if read_spec(request, base) != after:

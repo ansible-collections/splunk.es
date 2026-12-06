@@ -13,6 +13,11 @@ import json
 from urllib.parse import quote
 
 
+LOOKUP_RESOURCE = "data/transforms/lookups"
+KVSTORE_CONFIG_RESOURCE = "storage/collections/config"
+CSV_FILE_RESOURCE = "data/lookup-table-files"
+
+
 def namespace(params, wildcard=False):
     """Build a namespace and reject unsafe write contexts."""
 
@@ -44,7 +49,7 @@ def describe(request, base, entry):
     config = entry["content"]
     storage = "kvstore" if config.get("external_type") == "kvstore" else "csv"
     backing = config.get("collection") if storage == "kvstore" else config.get("filename")
-    resource = "storage/collections/config" if storage == "kvstore" else "data/lookup-table-files"
+    resource = KVSTORE_CONFIG_RESOURCE if storage == "kvstore" else CSV_FILE_RESOURCE
     native = (
         request.get_resource(request.resource_path(base, resource, backing)) if backing else None
     )

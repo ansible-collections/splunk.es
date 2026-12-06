@@ -35,6 +35,18 @@ def custom_definitions(spec: dict[str, Any], entity: str) -> dict[str, dict[str,
     return {item["name"]: item for item in spec[entity] if item["name"] not in standard}
 
 
+def _decode_standard(value: Any, name: str, list_fields: tuple[str, ...]) -> Any:
+    """Convert native lists and flags for one standard field."""
+
+    if name in list_fields:
+        return value if isinstance(value, list) else list(filter(None, value.split("|")))
+
+    if name in FLAGS:
+        return str(value).lower() in ("true", "1")
+
+    return value
+
+
 def decode(
     record: dict[str, Any],
     entity: str,
@@ -67,12 +79,7 @@ def decode(
 
         key = reverse.get(native, native)
         if native in standard:
-            if key in lists:
-                value = value if isinstance(value, list) else list(filter(None, value.split("|")))
-            elif key in FLAGS:
-                value = str(value).lower() in ("true", "1")
-
-            result[key] = value
+            result[key] = _decode_standard(value, key, lists)
         else:
             specification = (custom_schema or {}).get(native, {})
             if specification.get("is_mv") and isinstance(value, str):

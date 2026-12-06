@@ -284,7 +284,8 @@ def test_source_failure_reports_completed_steps_without_deleting_resources(
     result = source_action._manage_source(
         request, "base", {"lookup_type": "asset", "name": "owned"}, False
     )
-    assert result["failed"] and result["changed"]
+    assert result["failed"]
+    assert result["changed"]
     assert result["completed_steps"] == ["lookup_created"]
     request.delete_by_path.assert_not_called()
 
@@ -335,7 +336,8 @@ def test_failed_field_write_reports_actual_definition(monkeypatch, field_action)
         None,
         AssetIdentityError("Read-back failed."),
     )
-    assert result["failed"] and result["changed"]
+    assert result["failed"]
+    assert result["changed"]
     assert result["after"] == after
 
 
@@ -371,6 +373,8 @@ def test_effective_dataset_selection_follows_the_correlation_key(
     "value,valid",
     [
         ("1767225600", True),
+        ("-1767225600", True),
+        ("١٧٦٧٢٢٥٦٠٠", False),
         ("01/15/2026 09:00", True),
         ("01/15/26 09:00", True),
         ("2026-01-15T09:00:00Z", False),
@@ -455,3 +459,35 @@ def test_projection_extension_preserves_lookup_storage(lookup_action, fields_lis
         json_payload=False,
         content_type="application/x-www-form-urlencoded",
     )
+
+
+@pytest.mark.parametrize(
+    "definition",
+    [
+        None,
+        {"content": {"filename": "company.csv"}},
+        {"content": {"collection": "company", "external_type": "kvstore"}},
+    ],
+)
+def test_source_creation_validates_the_attached_lookup(source_action, definition):
+    request = MagicMock()
+    request.get_resource.return_value = definition
+    if definition is None:
+        with pytest.raises(AssetIdentityError, match="does not exist"):
+            source_action._validate_creation(request, "base", {"lookup": "company"}, None)
+    else:
+        source_action._validate_creation(request, "base", {"lookup": "company"}, None)
+    request.create_update.assert_not_called()
+
+
+def test_source_creation_requires_a_lookup_name(source_action):
+    request = MagicMock()
+    with pytest.raises(AssetIdentityError, match="requires lookup"):
+        source_action._validate_creation(request, "base", {}, None)
+    request.get_resource.assert_not_called()
+
+
+def test_existing_source_skips_creation_validation(source_action):
+    request = MagicMock()
+    source_action._validate_creation(request, "base", {}, {"name": "company"})
+    request.get_resource.assert_not_called()

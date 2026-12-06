@@ -19,12 +19,19 @@ from ansible.plugins.action import ActionBase
 from ansible.utils.display import Display
 
 from ansible_collections.splunk.es.plugins.module_utils.lookup_table import (
+    CSV_FILE_RESOURCE,
+    KVSTORE_CONFIG_RESOURCE,
+    LOOKUP_RESOURCE,
     describe,
     namespace,
     permissions,
     read_rows,
 )
-from ansible_collections.splunk.es.plugins.module_utils.splunk import SplunkRequest, check_argspec
+from ansible_collections.splunk.es.plugins.module_utils.splunk import (
+    FORM_CONTENT_TYPE,
+    SplunkRequest,
+    check_argspec,
+)
 from ansible_collections.splunk.es.plugins.modules.splunk_lookup_table import DOCUMENTATION
 
 
@@ -74,7 +81,7 @@ class ActionModule(ActionBase):
             endpoint,
             data=data,
             json_payload=False,
-            content_type="application/x-www-form-urlencoded",
+            content_type=FORM_CONTENT_TYPE,
         )
         result["completed_steps"].append(step)
 
@@ -185,7 +192,7 @@ class ActionModule(ActionBase):
             self._configure_file(request, base, params, backing, current, result)
             definition = {"filename": backing}
 
-        endpoint = request.resource_path(base, "data/transforms/lookups", name)
+        endpoint = request.resource_path(base, LOOKUP_RESOURCE, name)
         entry = request.get_resource(endpoint)
 
         changes = {
@@ -202,7 +209,7 @@ class ActionModule(ActionBase):
                 (
                     request.resource_path(base, "configs/conf-transforms", name)
                     if entry
-                    else base + "/data/transforms/lookups"
+                    else base + "/" + LOOKUP_RESOURCE
                 ),
                 changes,
                 result,
@@ -217,13 +224,11 @@ class ActionModule(ActionBase):
             return
 
         resource = (
-            "storage/collections/config"
-            if table["storage_type"] == "kvstore"
-            else "data/lookup-table-files"
+            KVSTORE_CONFIG_RESOURCE if table["storage_type"] == "kvstore" else CSV_FILE_RESOURCE
         )
         backing = table["collection"] or table["filename"]
 
-        for kind, name in (("data/transforms/lookups", table["name"]), (resource, backing)):
+        for kind, name in ((LOOKUP_RESOURCE, table["name"]), (resource, backing)):
             endpoint = request.resource_path(base, kind, name)
             entry = request.get_resource(endpoint)
 
@@ -256,7 +261,7 @@ class ActionModule(ActionBase):
             else params.get("filename") or params["name"] + ".csv"
         )
 
-        for entry in request.get_resource_entries(base + "/data/transforms/lookups"):
+        for entry in request.get_resource_entries(base + "/" + LOOKUP_RESOURCE):
             config = entry["content"]
             if entry["name"] != params["name"] and backing == config.get(
                 "collection" if storage == "kvstore" else "filename"
@@ -275,7 +280,7 @@ class ActionModule(ActionBase):
         """Read current state, compute changes, and verify the resulting contents."""
 
         base = namespace(params)
-        endpoint = request.resource_path(base, "data/transforms/lookups", params["name"])
+        endpoint = request.resource_path(base, LOOKUP_RESOURCE, params["name"])
         entry = request.get_resource(endpoint)
         if entry:
             self._owned(entry, params)
@@ -364,7 +369,7 @@ class ActionModule(ActionBase):
     def _configure_collection(self, request, base, params, backing, fields, result):
         """Apply explicit schema definitions to the selected collection."""
 
-        endpoint = request.resource_path(base, "storage/collections/config", backing)
+        endpoint = request.resource_path(base, KVSTORE_CONFIG_RESOURCE, backing)
         entry = request.get_resource(endpoint)
 
         schema = {
@@ -387,7 +392,7 @@ class ActionModule(ActionBase):
         if changes:
             self._post(
                 request,
-                endpoint if entry else base + "/storage/collections/config",
+                endpoint if entry else base + "/" + KVSTORE_CONFIG_RESOURCE,
                 changes,
                 result,
                 "storage_configured",
@@ -397,7 +402,7 @@ class ActionModule(ActionBase):
         """Keep existing lookup fields and include fields required by supplied records."""
 
         name = params["name"]
-        old = request.get_resource(request.resource_path(base, "data/transforms/lookups", name))
+        old = request.get_resource(request.resource_path(base, LOOKUP_RESOURCE, name))
 
         projection = set(
             filter(None, ((old or {}).get("content", {}).get("fields_list") or "").split(","))
@@ -412,9 +417,7 @@ class ActionModule(ActionBase):
     def _configure_file(self, request, base, params, backing, current, result):
         """Create missing CSV storage after checking ownership."""
 
-        native = request.get_resource(
-            request.resource_path(base, "data/lookup-table-files", backing)
-        )
+        native = request.get_resource(request.resource_path(base, CSV_FILE_RESOURCE, backing))
         if native:
             self._owned(native, params)
 
@@ -541,9 +544,9 @@ class ActionModule(ActionBase):
     def _remove_objects(self, request, base, params, storage, backing, result):
         """Remove only the selected resources and retain progress for retries."""
 
-        kind = "storage/collections/config" if storage == "kvstore" else "data/lookup-table-files"
+        kind = KVSTORE_CONFIG_RESOURCE if storage == "kvstore" else CSV_FILE_RESOURCE
 
-        for resource, name in ((kind, backing), ("data/transforms/lookups", params["name"])):
+        for resource, name in ((kind, backing), (LOOKUP_RESOURCE, params["name"])):
             endpoint = request.resource_path(base, resource, name)
             entry = request.get_resource(endpoint)
             if entry:

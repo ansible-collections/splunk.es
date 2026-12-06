@@ -40,6 +40,9 @@ except ImportError:
 from ansible_collections.splunk.es.plugins.module_utils import dict_utils as utils
 
 
+FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
+
+
 def check_argspec(
     action_module,
     result,
@@ -359,7 +362,7 @@ class SplunkRequest:
             endpoint,
             data={"search": spl, "exec_mode": "normal"},
             json_payload=False,
-            content_type="application/x-www-form-urlencoded",
+            content_type=FORM_CONTENT_TYPE,
         )
         if not isinstance(job, dict) or not job.get("sid"):
             self.module.fail_json(msg="Splunk did not return a search job identifier.")
@@ -470,7 +473,7 @@ class SplunkRequest:
                 base + "/storage/collections/config",
                 data={"name": name},
                 json_payload=False,
-                content_type="application/x-www-form-urlencoded",
+                content_type=FORM_CONTENT_TYPE,
             )
             created.append("storage/collections/config")
 
@@ -483,7 +486,7 @@ class SplunkRequest:
                     "fields_list": ",".join(["_key"] + columns),
                 },
                 json_payload=False,
-                content_type="application/x-www-form-urlencoded",
+                content_type=FORM_CONTENT_TYPE,
             )
             created.append("data/transforms/lookups")
 

@@ -111,16 +111,16 @@ def base_path(params: dict[str, Any]) -> str:
     return "servicesNS/" + "/".join((quote(value, safe="") for value in parts))
 
 
-def fail(message: str) -> NoReturn:
+def fail(msg: str) -> NoReturn:
     """Stop an invalid operation before applying changes."""
 
-    raise AssetIdentityError(message)
+    raise AssetIdentityError(msg)
 
 
 def identifier(value: str) -> str:
     """Require a name that is safe in configuration and generated searches."""
 
-    if not isinstance(value, str) or not re.fullmatch("[A-Za-z][A-Za-z0-9_]*", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z]\w*", value, flags=re.ASCII):
         fail(
             "Use a name that starts with a letter and contains only letters, digits, and underscores."
         )

@@ -41,7 +41,11 @@ from ansible_collections.splunk.es.plugins.module_utils.asset_identity_lookup im
     read_native,
     resolve,
 )
-from ansible_collections.splunk.es.plugins.module_utils.splunk import SplunkRequest, check_argspec
+from ansible_collections.splunk.es.plugins.module_utils.splunk import (
+    FORM_CONTENT_TYPE,
+    SplunkRequest,
+    check_argspec,
+)
 
 from ansible_collections.splunk.es.plugins.modules.splunk_asset_identity_lookup import DOCUMENTATION
 
@@ -51,14 +55,7 @@ display = Display()
 class ActionModule(ActionBase):
     """Synchronize records in one asset or identity source."""
 
-    def fail_json(self, msg: str) -> None:
-        """Raise a domain error for a failed REST request.
-
-        Args:
-            msg: The failure message from the request helper.
-        """
-
-        fail(msg)
+    fail_json = staticmethod(fail)
 
     def run(
         self,
@@ -466,7 +463,7 @@ class ActionModule(ActionBase):
                 request.resource_path(base, "configs/conf-transforms", source["lookup"]),
                 data={"fields_list": ",".join(sorted(existing | required))},
                 json_payload=False,
-                content_type="application/x-www-form-urlencoded",
+                content_type=FORM_CONTENT_TYPE,
             )
 
     def _operation_outcome(
@@ -683,7 +680,7 @@ class ActionModule(ActionBase):
             if not value:
                 continue
 
-            if re.fullmatch("-?[0-9]+", value):
+            if re.fullmatch(r"-?\d+", value, flags=re.ASCII):
                 continue
 
             if not self._native_date(value):

@@ -8,6 +8,7 @@ import pytest
 from ansible_collections.splunk.es.plugins.module_utils import asset_identity_lookup as lookup_utils
 from ansible_collections.splunk.es.plugins.module_utils.asset_identity import (
     AssetIdentityError,
+    identifier,
     revision,
     validate_network,
 )
@@ -77,3 +78,27 @@ def test_foreign_lookup_namespace_is_rejected_before_data_access(monkeypatch):
             {"name": "company", "lookup_type": "asset", "api_app": "SA-IdentityManagement"},
         )
     request.get_by_path.assert_not_called()
+
+
+@pytest.mark.parametrize("value", ["asset", "Asset_123", "A0_"])
+def test_identifiers_accept_ascii_names(value):
+    assert identifier(value) == value
+
+
+@pytest.mark.parametrize("value", ["_asset", "1asset", "asset_é", "asset_١", "asset-name"])
+def test_identifiers_reject_non_ascii_or_invalid_names(value):
+    with pytest.raises(AssetIdentityError, match="name"):
+        identifier(value)
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("TRUE", True), ("1", True), ("false", False), ("", False)]
+)
+def test_decode_preserves_native_list_and_flag_values(value, expected):
+    result = lookup_utils.decode(
+        {"_key": "A", "ip": "192.0.2.1|192.0.2.2", "requires_av": value},
+        "asset",
+        "_key",
+    )
+    assert result["ip"] == ["192.0.2.1", "192.0.2.2"]
+    assert result["requires_av"] is expected

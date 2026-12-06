@@ -49,14 +49,7 @@ display = Display()
 class ActionModule(ActionBase):
     """Read source records or effective ES entities."""
 
-    def fail_json(self, msg: str) -> None:
-        """Raise a domain error for a failed REST request.
-
-        Args:
-            msg: The failure message from the request helper.
-        """
-
-        fail(msg)
+    fail_json = staticmethod(fail)
 
     def run(
         self,
@@ -452,7 +445,11 @@ class ActionModule(ActionBase):
             name = item["name"]
             if name in standard:
                 name = reverse.get(name, name)
-                kind = "list" if name in lists else "bool" if name in FLAGS else "str"
+                kind = "str"
+                if name in lists:
+                    kind = "list"
+                elif name in FLAGS:
+                    kind = "bool"
             else:
                 kind = "list" if item["is_mv"] else "str"
 

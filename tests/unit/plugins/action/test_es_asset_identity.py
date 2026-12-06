@@ -420,3 +420,14 @@ def test_disabled_standard_key_does_not_satisfy_correlation(api, monkeypatch):
     with pytest.raises(AnsibleActionFail, match="correlation key"):
         run(api, "lookup", {"name": "company", "entries": [{"record_id": "A", "priority": "high"}]})
     assert all(call[0] == "GET" for call in api[1])
+
+
+@pytest.mark.parametrize(
+    "suffix", ["field", "field_info", "source", "source_info", "lookup", "lookup_info"]
+)
+def test_shared_failure_handler_accepts_the_request_keyword(api, suffix):
+    from ansible_collections.splunk.es.plugins.module_utils.asset_identity import AssetIdentityError
+
+    action = api[0][suffix].ActionModule.__new__(api[0][suffix].ActionModule)
+    with pytest.raises(AssetIdentityError, match="native request failed"):
+        action.fail_json(msg="native request failed")
