@@ -1,0 +1,81 @@
+---
+- name: Create the lookup and its initial reference data
+  splunk.es.splunk_lookup_table: &table_create
+    name: "{{ asset_identity_source_name }}"
+    api_app: SA-IdentityManagement
+    storage_type: "{{ asset_identity_test_case.storage }}"
+    collection: "{{ ('ansible_' ~ asset_identity_source_name) if asset_identity_test_case.storage == 'kvstore' else omit }}"
+    filename: "{{ ('ansible_' ~ asset_identity_source_name ~ '.csv') if asset_identity_test_case.storage == 'csv' else omit }}"
+    csv_content: "{{ 'ansible_record_id,reference_score,reference_enabled,reference_time\none,10,true,1700000000\ntwo,20,false,1700000001\n' if asset_identity_test_case.storage == 'csv' else omit }}"
+    entries: "{{ [{'reference_id': 'one', 'reference_score': 10, 'reference_enabled': true, 'reference_time': 1700000000}, {'reference_id': 'two', 'reference_score': 20, 'reference_enabled': false, 'reference_time': 1700000001}] if asset_identity_test_case.storage == 'kvstore' else omit }}"
+    key_field: "{{ 'reference_id' if asset_identity_test_case.storage == 'kvstore' else 'ansible_record_id' }}"
+    fields: "{{ [{'name': 'reference_id', 'type': 'string'}, {'name': 'reference_score', 'type': 'number'}, {'name': 'reference_enabled', 'type': 'boolean'}, {'name': 'reference_time', 'type': 'time'}] if asset_identity_test_case.storage == 'kvstore' else omit }}"
+    permissions:
+      sharing: "{{ 'app' if asset_identity_check_mode_case else 'global' }}"
+      read: ['*']
+      write: [admin]
+  register: asset_identity_table_created
+
+- name: Repeat lookup table creation
+  splunk.es.splunk_lookup_table: *table_create
+  register: asset_identity_table_create_repeat
+
+- name: Verify lookup table creation remains idempotent
+  ansible.builtin.assert:
+    that:
+      - not asset_identity_table_create_repeat.changed
+      - asset_identity_table_create_repeat.updated_count == 0
+      - asset_identity_table_create_repeat.deleted_count == 0
+
+- name: Verify generic table management once per storage type
+  block:
+    - name: Update one reference record
+      splunk.es.splunk_lookup_table: &update
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+        key_field: "{{ 'reference_id' if asset_identity_test_case.storage == 'kvstore' else 'ansible_record_id' }}"
+        entries: "{{ [{'reference_id': 'one', 'reference_score': 30}] if asset_identity_test_case.storage == 'kvstore' else omit }}"
+        csv_content: "{{ 'ansible_record_id,reference_score\none,30\n' if asset_identity_test_case.storage == 'csv' else omit }}"
+      register: asset_identity_table_updated
+
+    - name: Repeat the reference record update
+      splunk.es.splunk_lookup_table: *update
+      register: asset_identity_table_update_repeat
+
+    - name: Predict a permission change
+      splunk.es.splunk_lookup_table: &global_permissions
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+        permissions:
+          sharing: global
+      check_mode: true
+      register: asset_identity_table_check
+      when: asset_identity_check_mode_case
+
+    - name: Inspect reference data and permissions after check mode
+      splunk.es.splunk_lookup_table_info:
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+        include_data: true
+      register: asset_identity_table_info
+
+    - name: Verify updates preserve other records and remain idempotent
+      ansible.builtin.assert:
+        that:
+          - asset_identity_table_created.changed
+          - asset_identity_table_updated.changed
+          - not asset_identity_table_update_repeat.changed
+          - asset_identity_table_info.lookup_tables[0].entry_count == 2
+          - (asset_identity_table_info.lookup_tables[0].entries | selectattr('reference_id' if asset_identity_test_case.storage == 'kvstore' else 'ansible_record_id', 'equalto', 'one') | first).reference_score | string == '30'
+          - (asset_identity_table_info.lookup_tables[0].entries | selectattr('reference_id' if asset_identity_test_case.storage == 'kvstore' else 'ansible_record_id', 'equalto', 'two') | first).reference_score | string == '20'
+          - asset_identity_table_info.lookup_tables[0].permissions.sharing == ('app' if asset_identity_check_mode_case else 'global')
+
+    - name: Verify check mode predicts the permission change
+      ansible.builtin.assert:
+        that:
+          - asset_identity_table_check.changed
+      when: asset_identity_check_mode_case
+
+    - name: Apply global sharing for ES processing
+      splunk.es.splunk_lookup_table: *global_permissions
+      when: asset_identity_check_mode_case

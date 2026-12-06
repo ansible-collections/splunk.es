@@ -1,0 +1,294 @@
+---
+- name: Verify the complete resource lifecycle
+  block:
+    - name: Test lookup table management before ES registration
+      ansible.builtin.include_tasks: table.yaml
+
+    - name: Create a custom field
+      splunk.es.splunk_asset_identity_field: &field_create
+        name: "{{ asset_identity_field_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        tag: true
+        multivalue: "{{ asset_identity_test_case.entity == 'asset' }}"
+      register: asset_identity_field_created
+
+    - name: Repeat custom field creation
+      splunk.es.splunk_asset_identity_field: *field_create
+      register: asset_identity_field_create_repeat
+
+    - name: Verify custom field creation remains idempotent
+      ansible.builtin.assert:
+        that:
+          - not asset_identity_field_create_repeat.changed
+
+    - name: Predict a custom field update
+      splunk.es.splunk_asset_identity_field:
+        name: "{{ asset_identity_field_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        tag: false
+      check_mode: true
+      register: asset_identity_field_check
+      when: asset_identity_check_mode_case
+
+    - name: Inspect the custom field after check mode
+      splunk.es.splunk_asset_identity_field_info:
+        name: "{{ asset_identity_field_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+      register: asset_identity_field_info
+
+    - name: Update the custom field limit
+      splunk.es.splunk_asset_identity_field: &field_update
+        name: "{{ asset_identity_field_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        multivalue_limit: 10
+      register: asset_identity_field_updated
+      when: asset_identity_check_mode_case
+
+    - name: Repeat the custom field update
+      splunk.es.splunk_asset_identity_field: *field_update
+      register: asset_identity_field_update_repeat
+      when: asset_identity_check_mode_case
+
+    - name: Create the disabled source
+      splunk.es.splunk_asset_identity_source: &source_create
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        lookup: "{{ asset_identity_source_name }}"
+      register: asset_identity_source_created
+
+    - name: Repeat disabled source creation
+      splunk.es.splunk_asset_identity_source: *source_create
+      register: asset_identity_source_create_repeat
+
+    - name: Verify disabled source creation remains idempotent
+      ansible.builtin.assert:
+        that:
+          - not asset_identity_source_create_repeat.changed
+
+    - name: Predict source enablement
+      splunk.es.splunk_asset_identity_source:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        enabled: true
+      check_mode: true
+      register: asset_identity_source_check
+      when: asset_identity_check_mode_case
+
+    - name: Inspect the source after check mode
+      splunk.es.splunk_asset_identity_source_info:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+      register: asset_identity_source_info
+
+    - name: Prepare a small synthetic record
+      ansible.builtin.set_fact:
+        asset_identity_record: >-
+          {{ {'record_id': 'record_1', 'priority': 'critical', 'bunit': 'Ansible Test',
+              'custom_fields': {asset_identity_field_name: asset_identity_tag_values}} |
+             combine({'ip': ['192.0.2.220']} if asset_identity_test_case.entity == 'asset' else
+                     {'identity': [asset_identity_source_name ~ '@example.invalid']}) }}
+
+    - name: Replace reference data with the ES source records
+      splunk.es.splunk_asset_identity_lookup: &records_create
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        state: replaced
+        entries: >-
+          {{ [asset_identity_record] +
+             ([{'record_id': 'subnet_1', 'ip': ['198.18.99.0/24'], 'priority': 'high',
+                'bunit': asset_identity_source_name}] if asset_identity_test_case.entity == 'asset' else []) }}
+      register: asset_identity_record_created
+
+    - name: Repeat source record creation
+      splunk.es.splunk_asset_identity_lookup: *records_create
+      register: asset_identity_record_create_repeat
+
+    - name: Verify source record creation remains idempotent
+      ansible.builtin.assert:
+        that:
+          - not asset_identity_record_create_repeat.changed
+          - asset_identity_record_create_repeat.added_count == 0
+          - asset_identity_record_create_repeat.updated_count == 0
+          - asset_identity_record_create_repeat.deleted_count == 0
+
+    - name: Predict replacement without mutating records
+      splunk.es.splunk_asset_identity_lookup:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        state: replaced
+        entries: []
+      check_mode: true
+      register: asset_identity_replace_check
+      when: asset_identity_check_mode_case
+
+    - name: Merge a partial record change
+      splunk.es.splunk_asset_identity_lookup: &record_update
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        entries: [{record_id: record_1, priority: high}]
+      register: asset_identity_record_patch
+
+    - name: Repeat the partial record update
+      splunk.es.splunk_asset_identity_lookup: *record_update
+      register: asset_identity_record_update_repeat
+      when: asset_identity_check_mode_case
+
+    - name: Read the resulting source records and revision
+      splunk.es.splunk_asset_identity_lookup_info:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        include_revision: true
+      register: asset_identity_record_info
+
+    - name: Verify registration and preserved record fields
+      ansible.builtin.assert:
+        that:
+          - asset_identity_field_created.changed
+          - asset_identity_field_info.fields | length == 1
+          - not asset_identity_field_info.changed
+          - asset_identity_field_info.fields[0].tag
+          - asset_identity_source_created.changed
+          - asset_identity_source_info.sources | length == 1
+          - not asset_identity_source_info.sources[0].enabled
+          - asset_identity_record_created.changed
+          - asset_identity_record_created.before_count == 2
+          - asset_identity_record_created.after_count == asset_identity_record_count | int
+          - asset_identity_record_patch.updated_count == 1
+          - not asset_identity_record_info.changed
+          - asset_identity_record_info.total_count == asset_identity_record_count | int
+          - (asset_identity_record_info.entries | selectattr('record_id', 'equalto', 'record_1') | first).priority == 'high'
+          - (asset_identity_record_info.entries | selectattr('record_id', 'equalto', 'record_1') | first).bunit == 'Ansible Test'
+          - (asset_identity_record_info.entries | selectattr('record_id', 'equalto', 'record_1') | first).custom_fields[asset_identity_field_name] == asset_identity_tag_values
+
+    - name: Verify representative check mode and update idempotency
+      ansible.builtin.assert:
+        that:
+          - asset_identity_field_check.changed
+          - asset_identity_field_updated.changed
+          - asset_identity_field_updated.after.mv_limit == 10
+          - not asset_identity_field_update_repeat.changed
+          - asset_identity_source_check.changed
+          - asset_identity_replace_check.changed
+          - not asset_identity_record_update_repeat.changed
+      when: asset_identity_check_mode_case
+
+    - name: Enable the populated source with relative precedence
+      splunk.es.splunk_asset_identity_source: &enable_source
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        enabled: true
+        rank_after: "{{ 'static_assets' if asset_identity_test_case.entity == 'asset' else 'static_identities' }}"
+
+    - name: Repeat source enablement and relative precedence
+      splunk.es.splunk_asset_identity_source: *enable_source
+      register: asset_identity_source_repeat
+      when: asset_identity_check_mode_case
+
+    - name: Verify source configuration remains idempotent
+      ansible.builtin.assert:
+        that:
+          - not asset_identity_source_repeat.changed
+      when: asset_identity_check_mode_case
+
+    - name: Wait for effective entity context
+      splunk.es.splunk_asset_identity_lookup_info:
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        view: effective
+        filter: >-
+          {{ {'ip': ['192.0.2.220', '198.18.99.42'], 'priority': ['high']}
+             if asset_identity_test_case.entity == 'asset' else
+             {'identity': [asset_identity_source_name ~ '@example.invalid'], 'priority': ['high']} }}
+      register: asset_identity_effective_info
+      until: >-
+        asset_identity_effective_info is failed or
+        (asset_identity_effective_info.matched_count > 0 and
+         asset_identity_effective_info.entries | selectattr(asset_identity_field_name, 'defined') | list | length > 0 and
+         (asset_identity_test_case.entity != 'asset' or
+          asset_identity_effective_info.entries | selectattr('match_type', 'equalto', 'cidr') |
+          selectattr('bunit', 'defined') | map(attribute='bunit') | flatten |
+          select('equalto', asset_identity_source_name) | list | length > 0))
+      retries: 40
+      delay: 15
+
+    - name: Verify generated asset tags
+      ansible.builtin.assert:
+        that:
+          - "'fixture' in (asset_identity_effective_info.entries | selectattr(asset_identity_field_name, 'defined') | first).asset_tag"
+      when: asset_identity_test_case.entity == 'asset'
+
+    - name: Disable the source before record deletion
+      splunk.es.splunk_asset_identity_source:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        enabled: false
+
+    - name: Delete the selected source records
+      splunk.es.splunk_asset_identity_lookup:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        state: deleted
+        record_ids: [record_1, subnet_1]
+      register: asset_identity_records_deleted
+
+    - name: Verify the deletion result
+      ansible.builtin.assert:
+        that:
+          - asset_identity_records_deleted.changed
+          - asset_identity_records_deleted.deleted_count == asset_identity_record_count | int
+          - asset_identity_records_deleted.after_count == 0
+
+  always:
+    - name: Remove test registration
+      splunk.es.splunk_asset_identity_source:
+        name: "{{ asset_identity_source_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        state: absent
+
+    - name: Inspect retained storage and contents after source removal
+      splunk.es.splunk_lookup_table_info:
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+        include_data: true
+      register: asset_identity_retained_table
+
+    - name: Remove the lookup and backing storage
+      splunk.es.splunk_lookup_table:
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+        storage_type: "{{ asset_identity_test_case.storage }}"
+        collection: "{{ ('ansible_' ~ asset_identity_source_name) if asset_identity_test_case.storage == 'kvstore' else omit }}"
+        filename: "{{ ('ansible_' ~ asset_identity_source_name ~ '.csv') if asset_identity_test_case.storage == 'csv' else omit }}"
+        state: deleted
+
+    - name: Inspect the deleted table
+      splunk.es.splunk_lookup_table_info:
+        name: "{{ asset_identity_source_name }}"
+        api_app: SA-IdentityManagement
+      register: asset_identity_table_deleted_info
+
+    - name: Remove the custom test field
+      splunk.es.splunk_asset_identity_field:
+        name: "{{ asset_identity_field_name }}"
+        lookup_type: "{{ asset_identity_test_case.entity }}"
+        state: absent
+
+    - name: Verify table cleanup
+      ansible.builtin.assert:
+        that:
+          - asset_identity_table_deleted_info.lookup_tables | length == 0
+
+    - name: Verify source removal retains backing storage
+      ansible.builtin.assert:
+        that:
+          - asset_identity_retained_table.lookup_tables | length == 1
+          - asset_identity_retained_table.lookup_tables[0].backing_exists
+      when: asset_identity_table_created is defined and asset_identity_table_created is succeeded
+
+    - name: Verify the retained storage is empty
+      ansible.builtin.assert:
+        that:
+          - asset_identity_retained_table.lookup_tables[0].entry_count == 0
+      when:
+        - asset_identity_records_deleted is defined
+        - asset_identity_records_deleted is succeeded
+        - asset_identity_records_deleted.name == asset_identity_source_name
