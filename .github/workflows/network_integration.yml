@@ -63,18 +63,15 @@ jobs:
           ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
           allow-unsafe-pr-checkout: true
 
-      - name: Set up Python (${{ matrix.python_version }})
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python_version }}
-
       - name: Install ansible-core (${{ matrix.ansible_version }})
         working-directory: ansible_collections/splunk/es
         run: |
           rm -rf ~/venv-runner
-          python -m venv ~/venv-runner
+          python${{ matrix.python_version }} -m venv ~/venv-runner
           source ~/venv-runner/bin/activate
-          pip install "git+https://github.com/ansible/ansible.git@${{ matrix.ansible_version }}"
+          python --version
+          python -c "import sqlite3; print('SQLite:', sqlite3.sqlite_version)"
+          python -m pip install "git+https://github.com/ansible/ansible.git@${{ matrix.ansible_version }}"
 
       - name: Install collection dependencies
         run: |
