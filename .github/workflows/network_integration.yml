@@ -76,8 +76,6 @@ jobs:
           printf 'INTEGRATION_VENV=%s\n' "${integration_venv}" >> "${GITHUB_ENV}"
           python${{ matrix.python_version }} -m venv "${integration_venv}"
           source "${integration_venv}/bin/activate"
-          python --version
-          python -c "import sqlite3; print('SQLite:', sqlite3.sqlite_version)"
           python -m pip install "git+https://github.com/ansible/ansible.git@${ANSIBLE_VERSION}"
 
       - name: Install collection dependencies
