@@ -80,7 +80,6 @@ jobs:
 
       - name: Install collection dependencies
         run: |
-          set -euo pipefail
           source "${INTEGRATION_VENV}/bin/activate"
           ansible-galaxy collection install ansible.utils -p ./ansible_collections
 
