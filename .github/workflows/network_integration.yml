@@ -81,7 +81,7 @@ jobs:
       - name: Install collection dependencies
         run: |
           source "${INTEGRATION_VENV}/bin/activate"
-          ansible-galaxy collection install ansible.utils -p ./ansible_collections
+          ansible-galaxy collection install ansible.utils ansible.netcommon -p ./ansible_collections
 
       - name: Generate inventory file
         working-directory: ansible_collections/splunk/es
@@ -99,9 +99,10 @@ jobs:
           source "${INTEGRATION_VENV}/bin/activate"
           ansible-test network-integration -v --color yes
 
-      - name: Remove integration virtual environment
+      - name: Clean integration files
         if: always()
         run: |
+          rm -f -- ansible_collections/splunk/es/tests/integration/inventory.networking
           if [[ -n "${INTEGRATION_VENV:-}" ]]; then
             rm -rf -- "${INTEGRATION_VENV}"
           fi
