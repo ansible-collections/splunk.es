@@ -55,6 +55,9 @@ jobs:
             python_version: "3.12"
           - ansible_version: stable-2.22
             python_version: "3.13"
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -63,23 +66,22 @@ jobs:
           ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
           allow-unsafe-pr-checkout: true
 
-      - name: Set up Python (${{ matrix.python_version }})
-        uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python_version }}
-
       - name: Install ansible-core (${{ matrix.ansible_version }})
         working-directory: ansible_collections/splunk/es
+        env:
+          ANSIBLE_VERSION: ${{ matrix.ansible_version }}
         run: |
-          rm -rf ~/venv-runner
-          python -m venv ~/venv-runner
-          source ~/venv-runner/bin/activate
-          pip install "git+https://github.com/ansible/ansible.git@${{ matrix.ansible_version }}"
+          set -euo pipefail
+          integration_venv="$(mktemp -d "${RUNNER_TEMP}/splunk-es-venv.XXXXXX")"
+          printf 'INTEGRATION_VENV=%s\n' "${integration_venv}" >> "${GITHUB_ENV}"
+          python${{ matrix.python_version }} -m venv "${integration_venv}"
+          source "${integration_venv}/bin/activate"
+          python -m pip install "git+https://github.com/ansible/ansible.git@${ANSIBLE_VERSION}"
 
       - name: Install collection dependencies
         run: |
-          source ~/venv-runner/bin/activate
-          ansible-galaxy collection install ansible.utils -p ./ansible_collections
+          source "${INTEGRATION_VENV}/bin/activate"
+          ansible-galaxy collection install ansible.utils ansible.netcommon -p ./ansible_collections
 
       - name: Generate inventory file
         working-directory: ansible_collections/splunk/es
@@ -93,5 +95,14 @@ jobs:
       - name: Run network integration tests
         working-directory: ansible_collections/splunk/es
         run: |
-          source ~/venv-runner/bin/activate
+          set -euo pipefail
+          source "${INTEGRATION_VENV}/bin/activate"
           ansible-test network-integration -v --color yes
+
+      - name: Clean integration files
+        if: always()
+        run: |
+          rm -f -- ansible_collections/splunk/es/tests/integration/inventory.networking
+          if [[ -n "${INTEGRATION_VENV:-}" ]]; then
+            rm -rf -- "${INTEGRATION_VENV}"
+          fi
