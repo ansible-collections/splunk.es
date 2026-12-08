@@ -67,5 +67,22 @@
         that:
           - result['changed'] == false
 
+    - name: Update annotations without a custom framework
+      splunk.es.splunk_correlation_searches:
+        state: merged
+        config:
+          - name: Ansible Test
+            annotations:
+              mitre_attack:
+                - T1059
+                - T1059.001
+      register: result
+
+    - name: Check that MITRE annotations were saved
+      assert:
+        that:
+          - result['changed'] == true
+          - result['correlation_searches']['after'][0]['annotations']['mitre_attack'] == ['T1059', 'T1059.001']
+
   always:
     - include_tasks: _remove_config.yaml

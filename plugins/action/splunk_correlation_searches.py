@@ -180,6 +180,8 @@ class ActionModule(ActionBase):
                     "custom_annotations"
                 ]
             res["action.correlationsearch.annotations"].pop("custom")
+
+        if "action.correlationsearch.annotations" in res:
             res["action.correlationsearch.annotations"] = json.dumps(
                 res["action.correlationsearch.annotations"],
             )
