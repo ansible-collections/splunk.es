@@ -10,6 +10,8 @@ __metaclass__ = type
 
 from typing import Any
 
+from ansible.module_utils.parsing.convert_bool import boolean
+
 from ansible_collections.splunk.es.plugins.module_utils.asset_identity import fail
 from ansible_collections.splunk.es.plugins.module_utils.lookup_table import permissions
 
@@ -32,11 +34,17 @@ def read_sources(request: Any, base: str, entity: str) -> list[dict[str, Any]]:
             request.resource_path(base, "data/transforms/lookups", lookup)
         )
 
+        try:
+            disabled = boolean(content["disabled"], strict=True)
+            excluded = boolean(content.get("denylist", content.get("blacklist", True)), strict=True)
+        except TypeError:
+            fail("Splunk returned an invalid Boolean flag for source " + entry["name"] + ".")
+
         source = {
             "name": entry["name"].removeprefix("identity_manager://"),
             "lookup": lookup,
             "lookup_type": content["target"],
-            "enabled": not content["disabled"],
+            "enabled": not disabled,
             "category": content.get("category", ""),
             "description": content.get("description", ""),
             "rank": int(content.get("rank") or 0),
@@ -46,7 +54,7 @@ def read_sources(request: Any, base: str, entity: str) -> list[dict[str, Any]]:
                     content.get("denylist_fields", content.get("blacklist_fields", "")).split(","),
                 )
             ),
-            "exclude_from_replication": content.get("denylist", content.get("blacklist", True)),
+            "exclude_from_replication": excluded,
         }
         if definition:
             source["permissions"] = permissions(definition)

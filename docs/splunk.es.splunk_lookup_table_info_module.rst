@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_lookup_table_info module -- Read Splunk lookup tables
-++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_lookup_table_info module -- Read lookup definitions, settings, and records from Splunk
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,12 +49,8 @@ Synopsis
 
 .. Description
 
-- Read lookup definitions, schema, permissions, and record counts.
-- Use the existing httpapi connection. CSV operations require search access.
-- Use splunk\_asset\_identity\_source to register a lookup with ES.
-- CSV export returns parsed values. Original CSV formatting is not retained.
-- Empty CSV files can have no observable field metadata.
-- Modification metadata does not confirm the time of the latest data update.
+- Return metadata and record counts for CSV and KV Store lookup definitions. Optionally return their contents.
+- Reading CSV data requires search access.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -181,6 +177,8 @@ Parameters
         <div class="ansible-option-cell">
 
       Return lookup contents with each definition.
+
+      CSV export returns parsed values. Original CSV formatting is not retained.
 
 
       .. rst-class:: ansible-option-line
@@ -901,7 +899,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
 
-      Field definitions with name and type.
+      Field definitions with name and type. Empty CSV files can have no observable field metadata.
 
 
       .. rst-class:: ansible-option-line
@@ -997,7 +995,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
 
-      Native modification metadata, or null when unavailable.
+      Native modification metadata, or null when unavailable. This value does not confirm the latest data update time.
 
 
       .. rst-class:: ansible-option-line

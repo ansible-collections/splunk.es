@@ -12,15 +12,11 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_source
-short_description: Manage Splunk ES asset and identity sources
+short_description: Manage source registrations and precedence for Splunk ES assets and identities
 description:
-  - Manage Splunk ES asset and identity sources.
-  - Use the existing httpapi connection and native ES source interfaces.
+  - Register an existing lookup for ES processing and configure its settings and relative precedence.
   - Use one writer for each source and its shared precedence configuration.
   - ES processes sources asynchronously. A source change does not confirm that enrichment is complete.
-  - Source removal retains lookup definitions and backing data.
-  - New registrations start disabled. Populate a new source before enabling the source.
-  - Create the lookup with C(splunk_lookup_table) before registering the source.
   - Some ES 8.x releases report C(identity_manager) errors for KV Store sources.
 version_added: "6.1.0"
 options:
@@ -60,6 +56,7 @@ options:
   lookup:
     description:
       - An existing lookup definition to register. Required for a new registration.
+      - Create the lookup with C(splunk_lookup_table) before registering the source.
     type: str
   description:
     description:
@@ -72,6 +69,7 @@ options:
   enabled:
     description:
       - Whether ES processes this source. New sources are disabled by default.
+      - Populate a new source before enabling the source.
     type: bool
   rank_before:
     description:

@@ -16,7 +16,12 @@ from ansible.template import Templar
 
 
 @pytest.fixture
-def api(monkeypatch):
+def source_flags():
+    return {"disabled": True}
+
+
+@pytest.fixture
+def api(monkeypatch, source_flags):
     fields = {
         "asset": [{"name": "ip", "is_key": True, "is_tag": False, "is_mv": True, "mv_limit": 6}],
         "identity": [
@@ -50,7 +55,7 @@ def api(monkeypatch):
                 {
                     "target": "asset",
                     "url": "lookup://company",
-                    "disabled": True,
+                    **source_flags,
                     "rank": 1,
                     "category": "company",
                 }
@@ -431,3 +436,44 @@ def test_shared_failure_handler_accepts_the_request_keyword(api, suffix):
     action = api[0][suffix].ActionModule.__new__(api[0][suffix].ActionModule)
     with pytest.raises(AssetIdentityError, match="native request failed"):
         action.fail_json(msg="native request failed")
+
+
+@pytest.mark.parametrize("check_mode", [False, True])
+def test_string_source_flags_are_idempotent(api, source_flags, check_mode):
+    source_flags.update(disabled="0", denylist="0")
+
+    result = run(
+        api,
+        "source",
+        {
+            "name": "company",
+            "enabled": True,
+            "exclude_from_replication": False,
+        },
+        check_mode=check_mode,
+    )
+
+    assert result["changed"] is False
+    assert result["before"]["enabled"] is True
+    assert result["before"]["exclude_from_replication"] is False
+    assert all(call[0] == "GET" for call in api[1])
+
+
+def test_description_update_preserves_enabled_source(api, source_flags):
+    source_flags.update(disabled="0")
+
+    result = run(api, "source", {"name": "company", "description": "Updated description"})
+
+    assert result["changed"] is True
+    assert any(call[0] == "POST" and "/enable?" in call[1] for call in api[1])
+    assert not any("/disable" in call[1] for call in api[1])
+
+
+def test_source_information_normalizes_string_flags(api, source_flags):
+    source_flags.update(disabled="0", blacklist="0")
+
+    result = run(api, "source_info", {"name": "company"})
+
+    assert result["sources"][0]["enabled"] is True
+    assert result["sources"][0]["exclude_from_replication"] is False
+    assert all(call[0] == "GET" for call in api[1])

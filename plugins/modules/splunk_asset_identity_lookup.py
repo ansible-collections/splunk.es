@@ -12,21 +12,13 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_lookup
-short_description: Synchronize Splunk ES asset and identity source records
+short_description: Synchronize records in a Splunk ES asset or identity source
 description:
-  - Synchronize Splunk ES asset and identity source records.
-  - Use the existing httpapi connection and native ES source interfaces.
+  - Merge, replace, or delete records in one CSV or KV Store lookup registered as an ES source.
   - Use one writer for each source.
   - ES enrichment runs asynchronously. A source write does not confirm that enrichment is complete.
-  - Use a dedicated, unfiltered source with durable record identifiers.
-  - The lookup definition must belong to the selected C(api_app).
-  - CSV writes require search access and permission to create temporary KV Store resources.
   - KV Store updates across multiple requests are not atomic. A failure can leave partial changes.
-  - Custom field values must be strings or lists of strings.
-  - Each field member can contain at most 975 characters. Literal pipe separators are rejected.
-  - An empty list with C(state=replaced) removes all records from this source. Supply the complete upstream snapshot.
-  - Omitted fields remain unchanged in C(state=merged). Lists replace the corresponding field value.
-  - The module preserves inactive custom values already present in the source. Register a field before supplying new values.
+  - CSV writes require search access and permission to create temporary KV Store resources.
 version_added: "6.1.0"
 options:
   lookup_type:
@@ -42,6 +34,7 @@ options:
   api_app:
     description:
       - The app that owns the source configuration.
+      - The lookup definition must belong to this app.
     type: str
     default: SA-IdentityManagement
   api_user:
@@ -52,11 +45,14 @@ options:
   name:
     description:
       - The registered source name.
+      - Use a dedicated, unfiltered source with durable record identifiers.
     type: str
     required: true
   state:
     description:
       - Merge supplied fields, replace one source snapshot, or delete selected identifiers.
+      - C(merged) preserves omitted fields. Supplied lists replace the corresponding field value.
+      - For C(replaced), supply the complete source snapshot. An empty C(entries) list removes all records from this source.
     type: str
     choices:
       - merged
@@ -66,6 +62,7 @@ options:
   entries:
     description:
       - The desired typed source records.
+      - Each field member can contain at most 975 characters. Literal pipe separators are rejected.
     type: list
     elements: dict
     suboptions:
@@ -77,6 +74,8 @@ options:
       custom_fields:
         description:
           - Registered custom fields and their supplied values.
+          - Values must be strings or lists of strings.
+          - Register a field before supplying new values. The module preserves inactive custom values already present in the source.
         type: dict
       priority:
         description:

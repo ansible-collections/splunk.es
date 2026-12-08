@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_asset_identity_lookup_info module -- Read source records and effective Splunk ES entities
-++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_asset_identity_lookup_info module -- Query source records and merged asset or identity data in Splunk ES
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,14 +49,8 @@ Synopsis
 
 .. Description
 
-- Read source records and effective Splunk ES entities.
-- Use the existing httpapi connection and native ES source interfaces.
-- Source view returns raw source records. Effective view returns the merged entities produced by ES.
+- Return raw records from one source or query merged entities produced by ES.
 - Effective results reflect the latest completed ES processing. Source changes can appear later.
-- For source view, the lookup definition must belong to the selected :literal:`api\_app`.
-- Reading a CSV source requires search access.
-- Concurrent updates can change pagination offsets.
-- Source revisions require unique, nonempty record identifiers.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -900,6 +894,8 @@ Parameters
 
       Calculate the complete source content revision.
 
+      Source revisions require unique, nonempty record identifiers.
+
 
       .. rst-class:: ansible-option-line
 
@@ -1060,6 +1056,8 @@ Parameters
 
       The zero\-based pagination offset.
 
+      Concurrent updates can change pagination offsets.
+
 
       .. rst-class:: ansible-option-line
 
@@ -1169,6 +1167,8 @@ Parameters
         <div class="ansible-option-cell">
 
       Read raw source records or effective merged ES data.
+
+      Source view requires the lookup definition to belong to :literal:`api\_app`. Reading a CSV source requires search access.
 
 
       .. rst-class:: ansible-option-line

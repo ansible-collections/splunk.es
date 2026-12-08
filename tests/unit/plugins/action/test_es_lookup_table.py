@@ -363,3 +363,33 @@ def test_projection_updates_preserve_existing_lookup_settings(action):
         json_payload=False,
         content_type="application/x-www-form-urlencoded",
     )
+
+
+@pytest.mark.parametrize("storage", ["kvstore", "csv", "csv_without_key"])
+def test_import_counts_include_new_and_modified_records(action, storage):
+    if storage == "kvstore":
+        params = {
+            "storage_type": "kvstore",
+            "entries": [
+                {"_key": "A", "value": "new"},
+                {"_key": "C", "value": "added"},
+            ],
+        }
+        before = [{"_key": "A", "value": "old"}, {"_key": "B", "value": "stale"}]
+    else:
+        params = {"storage_type": "csv", "csv_content": "id,value\nA,new\nC,added\n"}
+        if storage == "csv":
+            params["key_field"] = "id"
+        before = [{"id": "A", "value": "old"}, {"id": "B", "value": "stale"}]
+    params["state"] = "replaced"
+    _, desired, upserts, stale = action._input(params, before)
+    current = {"backing_exists": True, "lookup_fields": ["_key", "value"]}
+    result = {}
+
+    action._plan_changes(params, current, before, desired, upserts, stale, result)
+
+    assert result == {
+        "changed": True,
+        "updated_count": 2,
+        "deleted_count": 1 if storage == "kvstore" else 0,
+    }

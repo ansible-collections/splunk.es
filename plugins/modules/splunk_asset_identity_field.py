@@ -12,19 +12,16 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_field
-short_description: Manage custom Splunk ES asset and identity fields
+short_description: Manage custom field definitions for Splunk ES assets and identities
 description:
-  - Manage custom Splunk ES asset and identity fields.
-  - Use the existing httpapi connection and native ES source interfaces.
+  - Create, update, or remove custom field definitions, including matching keys, tags, and multivalue limits.
   - Use one writer for the shared field configuration.
-  - ES generates C(asset_tag). Register C(cmdb_tag) with C(tag=true) to supply custom classifications.
-  - Each entity type supports at most 20 custom fields.
-  - Removing a field definition retains existing source values.
 version_added: "6.1.0"
 options:
   lookup_type:
     description:
       - The entity type managed or queried by the module.
+      - Each entity type supports at most 20 custom fields.
     type: str
     required: true
     choices:
@@ -50,6 +47,7 @@ options:
   state:
     description:
       - Ensure the custom field exists or is absent.
+      - Removing a field definition retains existing source values.
     type: str
     choices:
       - present
@@ -62,6 +60,7 @@ options:
   tag:
     description:
       - Include the custom field in generated ES tag values.
+      - ES generates C(asset_tag). Register a custom field such as C(cmdb_tag) with C(tag=true) to supply classifications.
     type: bool
   multivalue:
     description:

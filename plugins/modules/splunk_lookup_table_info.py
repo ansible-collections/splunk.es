@@ -12,14 +12,10 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_lookup_table_info
-short_description: Read Splunk lookup tables
+short_description: Read lookup definitions, settings, and records from Splunk
 description:
-  - Read lookup definitions, schema, permissions, and record counts.
-  - Use the existing httpapi connection. CSV operations require search access.
-  - Use splunk_asset_identity_source to register a lookup with ES.
-  - CSV export returns parsed values. Original CSV formatting is not retained.
-  - Empty CSV files can have no observable field metadata.
-  - Modification metadata does not confirm the time of the latest data update.
+  - Return metadata and record counts for CSV and KV Store lookup definitions. Optionally return their contents.
+  - Reading CSV data requires search access.
 version_added: "6.1.0"
 options:
   name:
@@ -48,6 +44,7 @@ options:
   include_data:
     description:
       - Return lookup contents with each definition.
+      - CSV export returns parsed values. Original CSV formatting is not retained.
     type: bool
     default: false
   offset:
@@ -111,7 +108,7 @@ lookup_tables:
       type: str
       returned: success
     fields:
-      description: Field definitions with name and type.
+      description: Field definitions with name and type. Empty CSV files can have no observable field metadata.
       type: list
       returned: success
       elements: dict
@@ -133,7 +130,7 @@ lookup_tables:
       type: bool
       returned: success
     last_modified:
-      description: Native modification metadata, or null when unavailable.
+      description: Native modification metadata, or null when unavailable. This value does not confirm the latest data update time.
       type: str
       returned: success
     entry_count:

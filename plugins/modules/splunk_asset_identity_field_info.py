@@ -12,11 +12,9 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_field_info
-short_description: Read Splunk ES asset and identity field definitions
+short_description: Read field definitions and limits for Splunk ES assets and identities
 description:
-  - Read Splunk ES asset and identity field definitions.
-  - Use the existing httpapi connection and native ES source interfaces.
-  - The global matching setting is unavailable. The module returns C(null) with C(case_sensitive_matching_basis=unavailable).
+  - Return standard and custom field definitions, matching flags, tag flags, and multivalue limits for the selected entity type.
 version_added: "6.1.0"
 options:
   lookup_type:
@@ -82,11 +80,11 @@ custom_field_limit:
   returned: success
   type: int
 case_sensitive_matching:
-  description: The global matching setting. Null means that the setting is unavailable.
+  description: The global matching setting is unavailable. The module returns C(null).
   returned: success
   type: bool
 case_sensitive_matching_basis:
-  description: The observation basis for the global matching setting.
+  description: The observation basis for the global matching setting. The module returns C(unavailable).
   returned: success
   type: str
 """

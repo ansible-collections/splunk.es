@@ -12,16 +12,10 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_lookup_info
-short_description: Read source records and effective Splunk ES entities
+short_description: Query source records and merged asset or identity data in Splunk ES
 description:
-  - Read source records and effective Splunk ES entities.
-  - Use the existing httpapi connection and native ES source interfaces.
-  - Source view returns raw source records. Effective view returns the merged entities produced by ES.
+  - Return raw records from one source or query merged entities produced by ES.
   - Effective results reflect the latest completed ES processing. Source changes can appear later.
-  - For source view, the lookup definition must belong to the selected C(api_app).
-  - Reading a CSV source requires search access.
-  - Concurrent updates can change pagination offsets.
-  - Source revisions require unique, nonempty record identifiers.
 version_added: "6.1.0"
 options:
   lookup_type:
@@ -51,6 +45,7 @@ options:
   view:
     description:
       - Read raw source records or effective merged ES data.
+      - Source view requires the lookup definition to belong to C(api_app). Reading a CSV source requires search access.
     type: str
     choices:
       - source
@@ -156,6 +151,7 @@ options:
   include_revision:
     description:
       - Calculate the complete source content revision.
+      - Source revisions require unique, nonempty record identifiers.
     type: bool
     default: false
   limit:
@@ -166,6 +162,7 @@ options:
   offset:
     description:
       - The zero-based pagination offset.
+      - Concurrent updates can change pagination offsets.
     type: int
     default: 0
 attributes:

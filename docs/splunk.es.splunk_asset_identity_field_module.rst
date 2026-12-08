@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_asset_identity_field module -- Manage custom Splunk ES asset and identity fields
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_asset_identity_field module -- Manage custom field definitions for Splunk ES assets and identities
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,12 +49,8 @@ Synopsis
 
 .. Description
 
-- Manage custom Splunk ES asset and identity fields.
-- Use the existing httpapi connection and native ES source interfaces.
+- Create, update, or remove custom field definitions, including matching keys, tags, and multivalue limits.
 - Use one writer for the shared field configuration.
-- ES generates :literal:`asset\_tag`. Register :literal:`cmdb\_tag` with :literal:`tag=true` to supply custom classifications.
-- Each entity type supports at most 20 custom fields.
-- Removing a field definition retains existing source values.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -236,6 +232,8 @@ Parameters
 
       The entity type managed or queried by the module.
 
+      Each entity type supports at most 20 custom fields.
+
 
       .. rst-class:: ansible-option-line
 
@@ -388,6 +386,8 @@ Parameters
 
       Ensure the custom field exists or is absent.
 
+      Removing a field definition retains existing source values.
+
 
       .. rst-class:: ansible-option-line
 
@@ -429,6 +429,8 @@ Parameters
         <div class="ansible-option-cell">
 
       Include the custom field in generated ES tag values.
+
+      ES generates :literal:`asset\_tag`. Register a custom field such as :literal:`cmdb\_tag` with :literal:`tag=true` to supply classifications.
 
 
       .. rst-class:: ansible-option-line

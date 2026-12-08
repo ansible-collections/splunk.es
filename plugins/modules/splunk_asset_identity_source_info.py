@@ -12,12 +12,10 @@ __metaclass__ = type
 DOCUMENTATION = """
 ---
 module: splunk_asset_identity_source_info
-short_description: Read Splunk ES asset and identity sources
+short_description: Read source settings and precedence for Splunk ES assets and identities
 description:
-  - Read Splunk ES asset and identity sources.
-  - Use the existing httpapi connection and native ES source interfaces.
+  - Return source registration settings and the complete precedence order for the selected entity type.
   - Source registration does not confirm that ES has processed the source records.
-  - Concurrent source changes can change pagination offsets.
 version_added: "6.1.0"
 options:
   lookup_type:
@@ -52,6 +50,7 @@ options:
   offset:
     description:
       - The zero-based pagination offset.
+      - Concurrent source changes can change pagination offsets.
     type: int
     default: 0
 attributes:

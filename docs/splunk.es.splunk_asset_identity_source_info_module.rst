@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_asset_identity_source_info module -- Read Splunk ES asset and identity sources
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_asset_identity_source_info module -- Read source settings and precedence for Splunk ES assets and identities
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,10 +49,8 @@ Synopsis
 
 .. Description
 
-- Read Splunk ES asset and identity sources.
-- Use the existing httpapi connection and native ES source interfaces.
+- Return source registration settings and the complete precedence order for the selected entity type.
 - Source registration does not confirm that ES has processed the source records.
-- Concurrent source changes can change pagination offsets.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -305,6 +303,8 @@ Parameters
         <div class="ansible-option-cell">
 
       The zero\-based pagination offset.
+
+      Concurrent source changes can change pagination offsets.
 
 
       .. rst-class:: ansible-option-line

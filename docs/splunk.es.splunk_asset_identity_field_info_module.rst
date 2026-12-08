@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_asset_identity_field_info module -- Read Splunk ES asset and identity field definitions
-++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_asset_identity_field_info module -- Read field definitions and limits for Splunk ES assets and identities
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,9 +49,7 @@ Synopsis
 
 .. Description
 
-- Read Splunk ES asset and identity field definitions.
-- Use the existing httpapi connection and native ES source interfaces.
-- The global matching setting is unavailable. The module returns :literal:`null` with :literal:`case\_sensitive\_matching\_basis=unavailable`.
+- Return standard and custom field definitions, matching flags, tag flags, and multivalue limits for the selected entity type.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -368,7 +366,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      The global matching setting. Null means that the setting is unavailable.
+      The global matching setting is unavailable. The module returns :literal:`null`.
 
 
       .. rst-class:: ansible-option-line
@@ -408,7 +406,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      The observation basis for the global matching setting.
+      The observation basis for the global matching setting. The module returns :literal:`unavailable`.
 
 
       .. rst-class:: ansible-option-line

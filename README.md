@@ -68,12 +68,12 @@ Name | Description
 Name | Description
 --- | ---
 [splunk.es.splunk_adaptive_response_notable_events](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_adaptive_response_notable_events_module.rst)|Manage Adaptive Responses notable events resource module
-[splunk.es.splunk_asset_identity_field](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_field_module.rst)|Manage custom Splunk ES asset and identity fields
-[splunk.es.splunk_asset_identity_field_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_field_info_module.rst)|Read Splunk ES asset and identity field definitions
-[splunk.es.splunk_asset_identity_lookup](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_lookup_module.rst)|Synchronize Splunk ES asset and identity source records
-[splunk.es.splunk_asset_identity_lookup_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_lookup_info_module.rst)|Read source records and effective Splunk ES entities
-[splunk.es.splunk_asset_identity_source](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_source_module.rst)|Manage Splunk ES asset and identity sources
-[splunk.es.splunk_asset_identity_source_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_source_info_module.rst)|Read Splunk ES asset and identity sources
+[splunk.es.splunk_asset_identity_field](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_field_module.rst)|Manage custom field definitions for Splunk ES assets and identities
+[splunk.es.splunk_asset_identity_field_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_field_info_module.rst)|Read field definitions and limits for Splunk ES assets and identities
+[splunk.es.splunk_asset_identity_lookup](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_lookup_module.rst)|Synchronize records in a Splunk ES asset or identity source
+[splunk.es.splunk_asset_identity_lookup_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_lookup_info_module.rst)|Query source records and merged asset or identity data in Splunk ES
+[splunk.es.splunk_asset_identity_source](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_source_module.rst)|Manage source registrations and precedence for Splunk ES assets and identities
+[splunk.es.splunk_asset_identity_source_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_source_info_module.rst)|Read source settings and precedence for Splunk ES assets and identities
 [splunk.es.splunk_correlation_search_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_correlation_search_info_module.rst)|Gather information about Splunk Enterprise Security Correlation Searches
 [splunk.es.splunk_correlation_searches](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_correlation_searches_module.rst)|Splunk Enterprise Security Correlation searches resource module
 [splunk.es.splunk_data_inputs_monitor](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_data_inputs_monitor_module.rst)|Splunk Data Inputs of type Monitor resource module
@@ -84,8 +84,8 @@ Name | Description
 [splunk.es.splunk_investigation_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_investigation_info_module.rst)|Gather information about Splunk Enterprise Security Investigations
 [splunk.es.splunk_investigation_type](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_investigation_type_module.rst)|Manage Splunk Enterprise Security investigation types
 [splunk.es.splunk_investigation_type_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_investigation_type_info_module.rst)|Gather information about Splunk Enterprise Security investigation types
-[splunk.es.splunk_lookup_table](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_lookup_table_module.rst)|Manage Splunk lookup tables
-[splunk.es.splunk_lookup_table_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_lookup_table_info_module.rst)|Read Splunk lookup tables
+[splunk.es.splunk_lookup_table](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_lookup_table_module.rst)|Manage CSV and KV Store lookup tables in Splunk
+[splunk.es.splunk_lookup_table_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_lookup_table_info_module.rst)|Read lookup definitions, settings, and records from Splunk
 [splunk.es.splunk_notes](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_notes_module.rst)|Manage notes for findings, investigations, and response plan tasks
 [splunk.es.splunk_notes_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_notes_info_module.rst)|Gather information about notes in Splunk Enterprise Security
 [splunk.es.splunk_response_plan](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_response_plan_module.rst)|Manage Splunk Enterprise Security response plans

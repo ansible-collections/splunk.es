@@ -16,8 +16,8 @@
 
 .. Title
 
-splunk.es.splunk_lookup_table module -- Manage Splunk lookup tables
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+splunk.es.splunk_lookup_table module -- Manage CSV and KV Store lookup tables in Splunk
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. Collection note
 
@@ -49,16 +49,10 @@ Synopsis
 
 .. Description
 
-- Manage CSV and KV Store lookup definitions, storage, schema, permissions, and contents.
-- Use the existing httpapi connection. CSV operations require search access.
-- Use splunk\_asset\_identity\_source to register a lookup with ES.
-- Use one writer for each table. KV Store batch updates are not atomic.
-- Merged imports preserve unrelated records. Replaced imports delete records absent from the supplied contents.
-- CSV merges require key\_field. KV Store keys must contain unique, nonempty strings.
-- Storage types and backing object names cannot change after lookup creation.
-- Unregister ES sources before deleting their lookup tables.
-- User sharing requires api\_user to identify a concrete user.
-- CSV publication uses temporary KV Store objects. The connection requires permission to create and delete these objects.
+- Manage lookup definitions, backing storage, field schemas, permissions, and record contents.
+- Use :literal:`splunk\_asset\_identity\_source` to register a lookup with ES.
+- Use one writer for each table. KV Store updates across multiple requests are not atomic.
+- CSV operations require search access. Publication requires permission to create and delete temporary KV Store resources.
 
 .. note::
     This module has a corresponding :ref:`action plugin <action_plugins>`.
@@ -231,6 +225,8 @@ Parameters
         <div class="ansible-option-cell">
 
       The backing collection. New collections default to the lookup name.
+
+      This value cannot change after lookup creation.
 
 
       .. raw:: html
@@ -463,6 +459,8 @@ Parameters
 
       The backing CSV filename. New files default to the lookup name with a .csv suffix.
 
+      This value cannot change after lookup creation.
+
 
       .. raw:: html
 
@@ -496,6 +494,8 @@ Parameters
         <div class="ansible-option-cell">
 
       The unique string key used for merges. KV Store defaults to \_key.
+
+      CSV merges require this option. KV Store keys must contain unique, nonempty strings.
 
 
       .. raw:: html
@@ -649,6 +649,8 @@ Parameters
 
       The sharing scope.
 
+      User sharing requires :literal:`api\_user` to identify a concrete user.
+
 
       .. rst-class:: ansible-option-line
 
@@ -735,6 +737,12 @@ Parameters
 
       The requested table and content state.
 
+      :literal:`merged` preserves unrelated records and omitted fields.
+
+      :literal:`replaced` removes records absent from the supplied contents. Supply the complete desired contents.
+
+      Unregister ES sources before using :literal:`deleted` to remove their lookup tables.
+
 
       .. rst-class:: ansible-option-line
 
@@ -777,6 +785,8 @@ Parameters
         <div class="ansible-option-cell">
 
       The backing storage type.
+
+      This value cannot change after lookup creation.
 
 
       .. rst-class:: ansible-option-line
@@ -1115,7 +1125,11 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      The number of records selected for this operation.
+      The number of individual KV Store records selected for deletion, including in check mode.
+
+      CSV replacement reports zero because publication replaces the file contents.
+
+      This count describes the plan. It does not confirm completion after a failure.
 
 
       .. rst-class:: ansible-option-line
@@ -1195,7 +1209,11 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      The number of records selected for this operation.
+      The number of new or modified records selected for writing, including in check mode.
+
+      For CSV replacement without :literal:`key\_field`\ , this counts all supplied rows when contents differ.
+
+      This count describes the plan. It does not confirm completion after a failure.
 
 
       .. rst-class:: ansible-option-line
