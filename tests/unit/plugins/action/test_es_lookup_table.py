@@ -382,7 +382,7 @@ def test_import_counts_include_new_and_modified_records(action, storage):
             params["key_field"] = "id"
         before = [{"id": "A", "value": "old"}, {"id": "B", "value": "stale"}]
     params["state"] = "replaced"
-    _, desired, upserts, stale = action._input(params, before)
+    _columns, desired, upserts, stale = action._input(params, before)
     current = {"backing_exists": True, "lookup_fields": ["_key", "value"]}
     result = {}
 
