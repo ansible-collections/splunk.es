@@ -1,0 +1,18 @@
+---
+- name: Set isolated resource names
+  ansible.builtin.set_fact:
+    asset_identity_resource_prefix: "ansible_asset_identity_{{ now(utc=true, fmt='%Y%m%d%H%M%S') }}_{{ 99999 | random }}"
+
+- name: Exercise all eight modules across entity types and storage backends
+  ansible.builtin.include_tasks: "{{ role_path }}/tasks/case.yaml"
+  loop:
+    - {entity: asset, storage: csv}
+    - {entity: identity, storage: kvstore}
+  loop_control:
+    loop_var: asset_identity_test_case
+  vars:
+    asset_identity_check_mode_case: "{{ asset_identity_test_case.entity == 'asset' and asset_identity_test_case.storage == 'csv' }}"
+    asset_identity_record_count: "{{ 2 if asset_identity_test_case.entity == 'asset' else 1 }}"
+    asset_identity_source_name: "{{ asset_identity_resource_prefix }}_{{ asset_identity_test_case.entity }}_{{ asset_identity_test_case.storage }}"
+    asset_identity_field_name: "{{ asset_identity_resource_prefix }}_{{ asset_identity_test_case.entity }}_{{ asset_identity_test_case.storage }}_tag"
+    asset_identity_tag_values: "{{ ['fixture', 'second_fixture'] if asset_identity_test_case.entity == 'asset' else 'fixture' }}"

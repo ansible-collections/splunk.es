@@ -10,6 +10,10 @@ __metaclass__ = type
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 import json
+import time
+import uuid
+
+from typing import Any, Optional
 
 
 try:
@@ -17,7 +21,7 @@ try:
 except ImportError:
     from backports.ssl_match_hostname import CertificateError
 
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from ansible.module_utils.common.text.converters import to_text
 from ansible.module_utils.connection import ConnectionError as AnsibleConnectionError
@@ -34,6 +38,9 @@ except ImportError:
     AnsibleArgSpecValidator = None  # type: ignore[assignment,misc]
 
 from ansible_collections.splunk.es.plugins.module_utils import dict_utils as utils
+
+
+FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
 
 
 def check_argspec(
@@ -120,12 +127,14 @@ class SplunkRequest:
             self.not_rest_data_keys = not_rest_data_keys
         self.not_rest_data_keys.append("validate_certs")
 
-    def _httpapi_error_handle(self, method, uri, payload=None):
+    def _httpapi_error_handle(self, method, uri, payload=None, headers=None):
         try:
+            request_options = {"headers": headers} if headers is not None else {}
             code, response = self.connection.send_request(
                 method,
                 uri,
                 payload=payload,
+                **request_options,
             )
 
             if code == 404:
@@ -236,22 +245,23 @@ class SplunkRequest:
 
         return self.delete(f"/{rest_path}?output_mode=json")
 
-    def create_update(self, rest_path, data, query_params=None, json_payload=False):
+    def create_update(
+        self, rest_path, data, query_params=None, json_payload=False, content_type=None
+    ):
         """
         Create or Update a resource in Splunk using POST.
 
         :param rest_path: The REST API path
         :param data: Data dictionary to send
         :param query_params: Optional dictionary of query parameters to append.
-        :param json_payload: If True, send as JSON. If False, send as URL-encoded (default).
+        :param json_payload: If True, encode dictionaries and lists as JSON.
+        :param content_type: Optional Content-Type header. Preserve the default when omitted.
         :return: API response
         """
-        # Apply keymap transformation if data is a dictionary
-        if data is not None and isinstance(data, dict):
-            if json_payload:
-                data = json.dumps(data)
-            else:
-                data = self.get_urlencoded_data(data)
+        if json_payload and isinstance(data, (dict, list)):
+            data = json.dumps(data)
+        elif isinstance(data, dict):
+            data = self.get_urlencoded_data(data)
 
         params = {"output_mode": "json"}
         if query_params and isinstance(query_params, dict):
@@ -259,9 +269,11 @@ class SplunkRequest:
                 if v is not None:
                     params[k] = v
 
+        request_options = {"headers": {"Content-Type": content_type}} if content_type else {}
         return self.post(
             f"/{rest_path}?{urlencode(params, doseq=True)}",
             payload=data,
+            **request_options,
         )
 
     def update_by_path(self, rest_path, data, query_params=None, json_payload=False):
@@ -291,3 +303,211 @@ class SplunkRequest:
             f"/{rest_path}?{urlencode(params, doseq=True)}",
             payload=data,
         )
+
+    @staticmethod
+    def resource_path(base: str, resource: str, name: Optional[str] = None) -> str:
+        """Encode a resource name as a single REST path component."""
+
+        result = base + "/" + resource
+
+        return result if name is None else result + "/" + quote(name, safe="")
+
+    def get_resource_entries(self, endpoint: str) -> list[dict[str, Any]]:
+        """Read all entries from a native resource response.
+
+        Args:
+            endpoint: The REST path without a leading slash.
+
+        Returns:
+            The complete entries after response and count validation.
+        """
+
+        result = self.get_by_path(endpoint, {"count": 0})
+        if result == {}:
+            return []
+
+        if not isinstance(result, dict) or not isinstance(result.get("entry"), list):
+            self.module.fail_json(msg="Splunk did not return a valid resource listing.")
+
+        total = int(result.get("paging", {}).get("total", len(result["entry"])))
+        if total != len(result["entry"]):
+            self.module.fail_json(msg="Splunk returned an incomplete resource listing.")
+
+        return result["entry"]
+
+    def get_resource(self, endpoint: str) -> Optional[dict[str, Any]]:
+        """Read one resource or return None for a confirmed missing object."""
+
+        found = self.get_resource_entries(endpoint)
+        if len(found) > 1:
+            self.module.fail_json(msg="The resource query returned more than one object.")
+
+        return found[0] if found else None
+
+    def run_search(self, base: str, spl: str) -> list[dict[str, Any]]:
+        """Run an internal search and read its complete results.
+
+        Remove the search job after success or failure.
+
+        Args:
+            base: The API namespace for the collection.
+            spl: The internal Splunk search text.
+
+        Returns:
+            All result rows after completion and result-count verification.
+        """
+
+        endpoint = base + "/search/jobs"
+        job = self.create_update(
+            endpoint,
+            data={"search": spl, "exec_mode": "normal"},
+            json_payload=False,
+            content_type=FORM_CONTENT_TYPE,
+        )
+        if not isinstance(job, dict) or not job.get("sid"):
+            self.module.fail_json(msg="Splunk did not return a search job identifier.")
+
+        endpoint = self.resource_path(base, "search/jobs", job["sid"])
+
+        try:
+            content = self._wait_for_search(endpoint)
+            result = self.get_by_path(endpoint + "/results", {"count": 0})
+            if any((item.get("type") in ("ERROR", "FATAL") for item in result.get("messages", []))):
+                self.module.fail_json(
+                    msg="The internal search failed. Inspect the Splunk search job diagnostics."
+                )
+
+            rows = result.get("results", [])
+            if "resultCount" in content and len(rows) != int(content["resultCount"]):
+                self.module.fail_json(msg="Splunk returned incomplete search results.")
+
+            return rows
+        finally:
+            self.delete_by_path(endpoint)
+
+    def _wait_for_search(self, endpoint: str) -> dict[str, Any]:
+        """Wait for successful search completion within the execution deadline."""
+
+        deadline = time.monotonic() + 90
+
+        while time.monotonic() < deadline:
+            job = self.get_resource(endpoint)
+            if not job:
+                self.module.fail_json(msg="The internal search disappeared before verification.")
+
+            content = job["content"]
+            if content.get("isFailed") or content.get("dispatchState") == "FAILED":
+                self.module.fail_json(msg="The internal search failed. Inspect its search log.")
+
+            if content.get("isDone"):
+                return content
+
+            time.sleep(0.25)
+
+        self.module.fail_json(msg="The internal search exceeded its execution deadline.")
+
+    def get_collection_records(self, base: str, collection: str) -> list[dict[str, Any]]:
+        """Read every document with deterministic pagination."""
+
+        endpoint = self.resource_path(base, "storage/collections/data", collection)
+        records = []
+
+        while True:
+            page = self.get_by_path(endpoint, {"limit": 1000, "skip": len(records), "sort": "_key"})
+            if not isinstance(page, list):
+                self.module.fail_json(msg="Splunk returned invalid KV Store records.")
+
+            records.extend(page)
+
+            if len(page) < 1000:
+                return records
+
+    def save_collection_records(
+        self, base: str, collection: str, documents: list[dict[str, Any]], batch_size: int
+    ) -> None:
+        """Save complete changed documents in bounded native batches.
+
+        Args:
+            base: The API namespace for the collection.
+            collection: The target KV Store collection name.
+            documents: The complete native documents to save.
+            batch_size: The maximum document count per request.
+        """
+
+        endpoint = self.resource_path(base, "storage/collections/data", collection) + "/batch_save"
+
+        for start in range(0, len(documents), batch_size):
+            chunk = documents[start : start + batch_size]
+            saved = self.create_update(
+                endpoint, data=chunk, json_payload=True, content_type="application/json"
+            )
+            if len(saved) != len(chunk):
+                self.module.fail_json(msg="Splunk did not confirm every document in the batch.")
+
+    def save_csv_records(
+        self,
+        base: str,
+        filename: str,
+        documents: list[dict[str, Any]],
+        columns: list[str],
+        batch_size: int,
+    ) -> None:
+        """Stage complete records and publish them through the native CSV writer.
+
+        Remove confirmed staging resources after success or failure. The caller verifies the published
+        contents.
+
+        Args:
+            base: The concrete servicesNS namespace.
+            filename: The target CSV filename.
+            documents: The complete native documents for the desired source.
+            columns: The CSV columns in their requested order.
+            batch_size: The maximum document count per staging batch.
+        """
+
+        name = "ansible_stage_" + uuid.uuid4().hex
+        created = []
+
+        try:
+            self.create_update(
+                base + "/storage/collections/config",
+                data={"name": name},
+                json_payload=False,
+                content_type=FORM_CONTENT_TYPE,
+            )
+            created.append("storage/collections/config")
+
+            self.create_update(
+                base + "/data/transforms/lookups",
+                data={
+                    "name": name,
+                    "external_type": "kvstore",
+                    "collection": name,
+                    "fields_list": ",".join(["_key"] + columns),
+                },
+                json_payload=False,
+                content_type=FORM_CONTENT_TYPE,
+            )
+            created.append("data/transforms/lookups")
+
+            self.save_collection_records(base, name, documents, batch_size)
+
+            fields = " ".join(json.dumps(column) for column in columns)
+            excluded = " ".join(
+                field for field in ("_key", "_user", "_raw", "_time") if field not in columns
+            )
+
+            # Streaming selection avoids the reporting limit imposed by table.
+            self.run_search(
+                base,
+                "| inputlookup "
+                + name
+                + " | fields "
+                + fields
+                + (" | fields - " + excluded if excluded else "")
+                + " | outputlookup append=false create_empty=true override_if_empty=true createinapp=true "
+                + json.dumps(filename),
+            )
+        finally:
+            for resource in reversed(created):
+                self.delete_by_path(self.resource_path(base, resource, name))

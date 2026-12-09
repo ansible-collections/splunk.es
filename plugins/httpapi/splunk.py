@@ -31,7 +31,7 @@ BASE_HEADERS = {"Content-Type": "application/json"}
 
 
 class HttpApi(HttpApiBase):
-    def send_request(self, request_method, path, payload=None):
+    def send_request(self, request_method, path, payload=None, headers=None):
         # payload = json.dumps(payload) if payload else '{}'
 
         try:
@@ -40,7 +40,7 @@ class HttpApi(HttpApiBase):
                 path,
                 payload,
                 method=request_method,
-                headers=BASE_HEADERS,
+                headers=BASE_HEADERS if headers is None else headers,
                 force_basic_auth=True,
             )
             value = self._get_response_value(response_data)
@@ -56,9 +56,13 @@ class HttpApi(HttpApiBase):
             if to_text("401") in to_text(e):
                 return 401, "Authentication failure"
             else:
-                return 404, "Object not found"
+                raise
         except HTTPError as e:
-            error = json.loads(e.read())
+            raw = e.read()
+            try:
+                error = json.loads(raw)
+            except ValueError:
+                error = to_text(raw)
             return e.code, error
 
     def _display_request(self, request_method, path):

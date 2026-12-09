@@ -204,48 +204,6 @@ Attributes
         </div>
 
 
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="attribute-diff_mode"></div>
-
-      .. _ansible_collections.splunk.es.splunk_threat_intelligence_info_module__attribute-diff_mode:
-
-      .. rst-class:: ansible-option-title
-
-      **diff_mode**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#attribute-diff_mode" title="Permalink to this attribute"></a>
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      :ansible-attribute-support-label:`Support: \ `\ :ansible-attribute-support-none:`none`
-
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      Return before and after values in the module result.
-
-
-      .. raw:: html
-
-        </div>
-
-
 
 .. Notes
 
