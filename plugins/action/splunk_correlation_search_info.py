@@ -10,6 +10,9 @@ __metaclass__ = type
 The action plugin file for splunk_correlation_search_info
 """
 
+import json
+import re
+
 from urllib.parse import quote
 
 from ansible.errors import AnsibleActionFail
@@ -53,7 +56,7 @@ class ActionModule(ActionBase):
         conn_request = SplunkRequest(
             action_module=self,
             connection=conn,
-            not_rest_data_keys=["name"],
+            not_rest_data_keys=["name", "enrich_annotations"],
         )
 
         search_name = self._task.args.get("name")
@@ -82,4 +85,60 @@ class ActionModule(ActionBase):
                     msg=f"Failed to query correlation search(es): {error_msg}",
                 )
 
+        if self._task.args.get("enrich_annotations"):
+            try:
+                self._result["mitre_attack_details"] = self._enrich_annotations(
+                    conn_request, self._result["correlation_searches"]
+                )
+            except Exception as error:
+                self._result.setdefault("warnings", []).append(
+                    f"MITRE ATT&CK enrichment was omitted: {error}"
+                )
+
         return self._result
+
+    def _enrich_annotations(self, request, response):
+        """Read technique details without changing the saved configuration."""
+        searches = {}
+        for entry in response.get("entry", []):
+            raw = entry.get("content", {}).get("action.correlationsearch.annotations")
+            annotations = json.loads(raw) if raw else {}
+            if not isinstance(annotations, dict):
+                raise ValueError(f"Invalid annotations for search {entry['name']}.")
+            ids = annotations.get("mitre_attack", [])
+            if not isinstance(ids, list) or any(
+                not isinstance(value, str) or not re.fullmatch(r"T[0-9]{4}(?:\.[0-9]{3})?", value)
+                for value in ids
+            ):
+                raise ValueError(f"Invalid MITRE technique IDs for search {entry['name']}.")
+            searches[entry["name"]] = list(dict.fromkeys(ids))
+
+        technique_ids = sorted({value for ids in searches.values() for value in ids})
+        details = {}
+        if technique_ids:
+            rows = request.run_search(
+                "servicesNS/nobody/SplunkEnterpriseSecuritySuite",
+                "| inputlookup strict=true mitre_attack_lookup"
+                " | search mitre_technique_id IN ("
+                + ", ".join(json.dumps(value) for value in technique_ids)
+                + ") | stats values(mitre_technique) as technique_name"
+                " values(mitre_tactic) as tactics by mitre_technique_id"
+                " | eval technique_name=mvindex(technique_name, 0)",
+            )
+            for row in rows:
+                tactics = row.get("tactics") or []
+                details[row["mitre_technique_id"]] = {
+                    "technique_name": row.get("technique_name") or None,
+                    "tactics": sorted(set(tactics if isinstance(tactics, list) else [tactics])),
+                }
+
+        return {
+            name: [
+                {
+                    "technique_id": value,
+                    **details.get(value, {"technique_name": None, "tactics": []}),
+                }
+                for value in ids
+            ]
+            for name, ids in searches.items()
+        }

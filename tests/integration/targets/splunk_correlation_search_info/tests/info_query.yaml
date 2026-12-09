@@ -18,6 +18,23 @@
           - result_specific['correlation_searches'] is defined
           - result_specific['correlation_searches'] | length > 0
 
+    - name: Query MITRE ATT&CK details
+      splunk.es.splunk_correlation_search_info:
+        name: Ansible Test Info
+        enrich_annotations: true
+      register: enriched
+
+    - name: Check MITRE ATT&CK details and raw annotations
+      ansible.builtin.assert:
+        that:
+          - not enriched.changed
+          - enriched.warnings | default([]) | length == 0
+          - result_specific.mitre_attack_details is not defined
+          - enriched.correlation_searches.entry[0].content['action.correlationsearch.annotations'] == result_specific.correlation_searches.entry[0].content['action.correlationsearch.annotations']
+          - enriched.mitre_attack_details['Ansible Test Info'] | map(attribute='technique_id') | list == ['T1059', 'T1059.001']
+          - enriched.mitre_attack_details['Ansible Test Info'][1].technique_name == 'PowerShell'
+          - "'execution' in enriched.mitre_attack_details['Ansible Test Info'][1].tactics"
+
     - name: Test splunk_correlation_search_info - Query all correlation searches
       splunk.es.splunk_correlation_search_info:
       register: result_all

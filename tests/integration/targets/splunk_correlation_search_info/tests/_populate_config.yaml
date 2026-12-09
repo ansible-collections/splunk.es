@@ -3,6 +3,8 @@
   splunk.es.splunk_correlation_searches:
     config:
       - name: Ansible Test Info
+        annotations:
+          mitre_attack: [T1059, T1059.001]
         description: Test correlation search for info module testing
         search: source="/var/log/test.log"
         ui_dispatch_context: SplunkEnterpriseSecuritySuite
