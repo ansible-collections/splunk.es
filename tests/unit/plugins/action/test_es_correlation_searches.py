@@ -19,6 +19,7 @@
 builtin_import = "builtins.__import__"
 
 import copy
+import json
 import tempfile
 
 from unittest.mock import MagicMock, patch
@@ -230,6 +231,15 @@ class TestSplunkEsCorrelationSearches:
         self._plugin._task.action = "correlation_searches"
         self._plugin._task.async_val = False
         self._task_vars = {}
+
+    def test_es_correlation_searches_annotations_without_custom(self):
+        annotations = {"mitre_attack": ["T1059", "T1059.001"]}
+        payload = self._plugin.map_objects_to_params(
+            {"name": "Ansible Test", "annotations": annotations},
+        )
+        value = payload["action.correlationsearch.annotations"]
+        assert isinstance(value, str)
+        assert json.loads(value) == annotations
 
     @patch("ansible.module_utils.connection.Connection.__rpc__")
     def test_es_correlation_searches_merged(self, connection, monkeypatch):
