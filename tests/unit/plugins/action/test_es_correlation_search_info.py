@@ -93,7 +93,7 @@ def test_no_ids_skips_lookup(run_info, response, expected):
 
 
 def test_unknown_ids_are_retained(run_info):
-    result, _ = run_info({"entry": [entry("test", ["T9999"])]}, enrich_annotations=True)
+    result, unused_request = run_info({"entry": [entry("test", ["T9999"])]}, enrich_annotations=True)
     assert result["mitre_attack_details"]["test"] == [
         {"technique_id": "T9999", "technique_name": None, "tactics": []}
     ]
@@ -109,7 +109,7 @@ def test_unknown_ids_are_retained(run_info):
 )
 def test_lookup_failure_warns_without_losing_configuration(run_info, error):
     response = {"entry": [entry("test", ["T1059"])]}
-    result, _ = run_info(response, error=error, enrich_annotations=True)
+    result, unused_request = run_info(response, error=error, enrich_annotations=True)
     assert result["correlation_searches"] == response
     assert not result["changed"]
     assert "mitre_attack_details" not in result
