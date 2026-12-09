@@ -93,7 +93,9 @@ def test_no_ids_skips_lookup(run_info, response, expected):
 
 
 def test_unknown_ids_are_retained(run_info):
-    result, unused_request = run_info({"entry": [entry("test", ["T9999"])]}, enrich_annotations=True)
+    result, unused_request = run_info(
+        {"entry": [entry("test", ["T9999"])]}, enrich_annotations=True
+    )
     assert result["mitre_attack_details"]["test"] == [
         {"technique_id": "T9999", "technique_name": None, "tactics": []}
     ]
@@ -117,7 +119,15 @@ def test_lookup_failure_warns_without_losing_configuration(run_info, error):
 
 
 @pytest.mark.parametrize(
-    "raw", ["invalid JSON", "[]", '{"mitre_attack": "T1059"}', '{"mitre_attack": ["bad`macro`"]}']
+    "raw",
+    [
+        "invalid JSON",
+        "[]",
+        '{"mitre_attack": "T1059"}',
+        '{"mitre_attack": ["bad`macro`"]}',
+        r'{"mitre_attack": ["T\u0661\u0660\u0665\u0669"]}',
+        r'{"mitre_attack": ["T1059.\u0660\u0660\u0661"]}',
+    ],
 )
 def test_invalid_annotations_warn_without_searching(run_info, raw):
     response = {"entry": [{"name": "test", "content": {FIELD: raw}}]}

@@ -97,21 +97,28 @@ class ActionModule(ActionBase):
 
         return self._result
 
+    @staticmethod
+    def _annotation_technique_ids(entry):
+        """Parse and validate technique IDs from one saved search."""
+        raw = entry.get("content", {}).get("action.correlationsearch.annotations")
+        annotations = json.loads(raw) if raw else {}
+        if not isinstance(annotations, dict):
+            raise ValueError(f"Invalid annotations for search {entry['name']}.")
+        ids = annotations.get("mitre_attack", [])
+        if not isinstance(ids, list) or any(
+            not isinstance(value, str)
+            or not re.fullmatch(r"T\d{4}(?:\.\d{3})?", value, flags=re.ASCII)
+            for value in ids
+        ):
+            raise ValueError(f"Invalid MITRE technique IDs for search {entry['name']}.")
+        return list(dict.fromkeys(ids))
+
     def _enrich_annotations(self, request, response):
         """Read technique details without changing the saved configuration."""
-        searches = {}
-        for entry in response.get("entry", []):
-            raw = entry.get("content", {}).get("action.correlationsearch.annotations")
-            annotations = json.loads(raw) if raw else {}
-            if not isinstance(annotations, dict):
-                raise ValueError(f"Invalid annotations for search {entry['name']}.")
-            ids = annotations.get("mitre_attack", [])
-            if not isinstance(ids, list) or any(
-                not isinstance(value, str) or not re.fullmatch(r"T[0-9]{4}(?:\.[0-9]{3})?", value)
-                for value in ids
-            ):
-                raise ValueError(f"Invalid MITRE technique IDs for search {entry['name']}.")
-            searches[entry["name"]] = list(dict.fromkeys(ids))
+        searches = {
+            entry["name"]: self._annotation_technique_ids(entry)
+            for entry in response.get("entry", [])
+        }
 
         technique_ids = sorted({value for ids in searches.values() for value in ids})
         details = {}
