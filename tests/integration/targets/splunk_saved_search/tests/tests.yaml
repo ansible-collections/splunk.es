@@ -1,0 +1,220 @@
+---
+- name: Set a unique saved search name
+  ansible.builtin.set_fact:
+    saved_search_test_name: "ansible-saved-search-{{ 100000000 | random }}"
+
+- name: Test saved search lifecycle
+  block:
+    - name: Predict creation
+      splunk.es.splunk_saved_search: &creation
+        name: "{{ saved_search_test_name }}"
+        search: '| makeresults | eval value="a+b&c=%"'
+        permissions:
+          owner: "{{ ansible_user }}"
+        disabled: true
+        description: Integration test
+        schedule:
+          is_scheduled: true
+          cron_schedule: "*/5 * * * *"
+        dispatch:
+          earliest_time: "-1h"
+          latest_time: now
+      check_mode: true
+      register: prediction
+
+    - name: Confirm check mode did not create a resource
+      splunk.es.splunk_saved_search_info:
+        name: "{{ saved_search_test_name }}"
+        app_context: search
+      register: absent
+
+    - name: Check predicted creation
+      ansible.builtin.assert:
+        that:
+          - prediction.changed
+          - absent.saved_searches | length == 0
+
+    - name: Create a disabled scheduled search
+      splunk.es.splunk_saved_search: *creation
+      register: created
+
+    - name: Repeat creation
+      splunk.es.splunk_saved_search: *creation
+      register: repeated
+
+    - name: Check creation and repeat
+      ansible.builtin.assert:
+        that:
+          - created.changed
+          - not repeated.changed
+          - created.saved_search.after.schedule.cron_schedule == '*/5 * * * *'
+          - created.saved_search.after.dispatch.earliest_time == '-1h'
+
+    - name: Configure a count condition with underscore choices
+      splunk.es.splunk_saved_search: &count_condition
+        name: "{{ saved_search_test_name }}"
+        alert_condition:
+          alert_type: number_of_events
+          alert_comparator: greater_than
+          alert_threshold: "0"
+      register: count_configured
+
+    - name: Repeat the count condition
+      splunk.es.splunk_saved_search: *count_condition
+      register: count_repeated
+
+    - name: Read the count condition
+      splunk.es.splunk_saved_search_info:
+        name: "{{ saved_search_test_name }}"
+        app_context: search
+      register: count_info
+
+    - name: Verify count condition spellings and repeated execution
+      ansible.builtin.assert:
+        that:
+          - count_configured.changed
+          - not count_repeated.changed
+          - count_configured.saved_search.after.alert_condition.alert_type == 'number_of_events'
+          - count_info.saved_searches[0].alert_condition.alert_comparator == 'greater_than'
+
+    - name: Configure notification actions without running them
+      splunk.es.splunk_saved_search: &actions
+        name: "{{ saved_search_test_name }}"
+        alert_condition:
+          alert_type: custom
+          condition: search count > 0
+        alert_actions:
+          - type: email
+            to: [nobody@example.invalid]
+            subject: Integration test
+            message: Test $name$
+            include_results: false
+          - type: webhook
+            url: https://example.invalid/ansible-test
+      register: configured
+
+    - name: Repeat action configuration
+      splunk.es.splunk_saved_search: *actions
+      register: repeated_actions
+
+    - name: Check action configuration
+      ansible.builtin.assert:
+        that:
+          - configured.changed
+          - not repeated_actions.changed
+
+    - name: Configure an installed script when a test filename is supplied
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_test_name }}"
+        alert_actions:
+          - type: script
+            filename: "{{ saved_search_test_script }}"
+      when: saved_search_test_script | default('') | length > 0
+
+    - name: Configure an installed custom action when test parameters are supplied
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_test_name }}"
+        alert_actions:
+          - type: custom
+            name: "{{ saved_search_test_action }}"
+            parameters: "{{ saved_search_test_action_parameters | default({}) }}"
+      when: saved_search_test_action | default('') | length > 0
+      no_log: true
+
+    - name: Change app sharing and clear explicit role lists
+      splunk.es.splunk_saved_search: &acl
+        name: "{{ saved_search_test_name }}"
+        permissions:
+          sharing: app
+          read_roles: [admin]
+          write_roles: []
+      register: shared
+
+    - name: Repeat permissions
+      splunk.es.splunk_saved_search: *acl
+      register: repeated_acl
+
+    - name: Verify permissions
+      ansible.builtin.assert:
+        that:
+          - shared.changed
+          - not repeated_acl.changed
+          - shared.saved_search.after.permissions.sharing == 'app'
+
+    - name: Replace configuration and remove actions
+      splunk.es.splunk_saved_search: &replacement
+        name: "{{ saved_search_test_name }}"
+        state: replaced
+        search: '| makeresults'
+        disabled: true
+        alert_actions: []
+      register: replaced
+
+    - name: Repeat replacement
+      splunk.es.splunk_saved_search: *replacement
+      register: repeated_replacement
+
+    - name: Verify replacement
+      ansible.builtin.assert:
+        that:
+          - replaced.changed
+          - not repeated_replacement.changed
+          - replaced.saved_search.after.alert_actions | length == 0
+          - replaced.saved_search.after.description == ''
+          - replaced.saved_search.after.permissions.sharing == 'app'
+
+    - name: Enable a harmless search without notification actions
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_test_name }}"
+        disabled: false
+        schedule:
+          is_scheduled: true
+          cron_schedule: "* * * * *"
+
+    - name: Wait for an actual scheduled execution
+      ansible.builtin.uri:
+        url: "https://{{ hostvars[inventory_hostname].ansible_host | default(inventory_hostname) }}:{{ hostvars[inventory_hostname].ansible_httpapi_port | default(8089) }}/servicesNS/nobody/search/saved/searches/{{ saved_search_test_name | urlencode }}/history?output_mode=json"
+        user: "{{ hostvars[inventory_hostname].ansible_user }}"
+        password: "{{ hostvars[inventory_hostname].ansible_httpapi_pass }}"
+        force_basic_auth: true
+        validate_certs: "{{ hostvars[inventory_hostname].ansible_httpapi_validate_certs | default(true) }}"
+        return_content: true
+      delegate_to: localhost
+      vars:
+        ansible_connection: local
+      register: history
+      until: history.json.entry | default([]) | length > 0
+      retries: 30
+      delay: 5
+      no_log: true
+
+    - name: Predict deletion
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_test_name }}"
+        state: deleted
+      check_mode: true
+      register: predicted_delete
+
+    - name: Delete the search
+      splunk.es.splunk_saved_search: &deletion
+        name: "{{ saved_search_test_name }}"
+        state: deleted
+      register: deleted
+
+    - name: Repeat deletion
+      splunk.es.splunk_saved_search: *deletion
+      register: repeated_delete
+
+    - name: Verify deletion
+      ansible.builtin.assert:
+        that:
+          - predicted_delete.changed
+          - deleted.changed
+          - not repeated_delete.changed
+
+  always:
+    - name: Remove the test search
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_test_name }}"
+        lookup_owner: "{{ ansible_user }}"
+        state: deleted
