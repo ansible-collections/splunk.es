@@ -1,0 +1,57 @@
+---
+- name: Set a unique name for query tests
+  ansible.builtin.set_fact:
+    saved_search_info_name: "ansible-search-info-{{ 100000000 | random }}"
+
+- name: Test saved search queries
+  block:
+    - name: Create an isolated saved search
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_info_name }}"
+        search: '| makeresults'
+        disabled: true
+        permissions:
+          owner: "{{ ansible_user }}"
+
+    - name: Query with combined filters
+      splunk.es.splunk_saved_search_info:
+        name_pattern: "{{ saved_search_info_name }}*"
+        app_context: search
+        owner: "{{ ansible_user }}"
+      register: matching
+
+    - name: Query an absent name
+      splunk.es.splunk_saved_search_info:
+        name: "{{ saved_search_info_name }}-absent"
+      register: missing
+
+    - name: Query another app
+      splunk.es.splunk_saved_search_info:
+        name: "{{ saved_search_info_name }}"
+        app_context: SplunkEnterpriseSecuritySuite
+      register: other_app
+
+    - name: Read all accessible searches in check mode
+      splunk.es.splunk_saved_search_info:
+      check_mode: true
+      register: all_searches
+
+    - name: Verify query results
+      ansible.builtin.assert:
+        that:
+          - not matching.changed
+          - matching.saved_searches | length == 1
+          - matching.saved_searches[0].name == saved_search_info_name
+          - matching.saved_searches[0].disabled
+          - "'next_scheduled_time' in matching.saved_searches[0]"
+          - missing.saved_searches | length == 0
+          - other_app.saved_searches | length == 0
+          - all_searches.saved_searches | length >= 1
+          - not all_searches.changed
+
+  always:
+    - name: Remove the query test search
+      splunk.es.splunk_saved_search:
+        name: "{{ saved_search_info_name }}"
+        lookup_owner: "{{ ansible_user }}"
+        state: deleted
