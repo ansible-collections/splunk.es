@@ -14,6 +14,7 @@ from ansible.plugins.action import ActionBase
 
 from ansible_collections.splunk.es.plugins.module_utils.hec import (
     FIELDS,
+    HecError,
     HecRequest,
     api_payload,
     build_api_path,
@@ -142,6 +143,23 @@ class ActionModule(ActionBase):
         if not check_argspec(self, result, DOCUMENTATION, remove_empty=False):
             return result
 
+        try:
+            return self._run_validated(result)
+        except HecError as error:
+            raise AnsibleActionFail(str(error)) from error
+
+    def _run_validated(self, result):
+        """Process validated arguments through the native HEC API.
+
+        Args:
+            result: The initial action result with changed set to false.
+
+        Returns:
+            The action result after token configuration or query operations.
+
+        Raises:
+            HecError: The native API returns an invalid response or rejects a request.
+        """
         desired = self._desired()
         validate_name(desired["name"])
         base = build_api_path(self._task.args)

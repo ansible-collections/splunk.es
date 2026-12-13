@@ -12,13 +12,16 @@ import copy
 
 from urllib.parse import quote
 
-from ansible.errors import AnsibleActionFail
 from ansible.module_utils.parsing.convert_bool import boolean
 
 from ansible_collections.splunk.es.plugins.module_utils.splunk import (
     FORM_CONTENT_TYPE,
     SplunkRequest,
 )
+
+
+class HecError(Exception):
+    """Report a native HEC failure for conversion by the action plugin."""
 
 
 FIELDS = (
@@ -43,7 +46,7 @@ def validate_name(name):
         name: The bare token name supplied by the caller.
     """
     if not name or name.lower() in RESERVED or name.startswith(("http://", "_")):
-        raise AnsibleActionFail("Use a nonempty bare token name that is not a reserved HEC name.")
+        raise HecError("Use a nonempty bare token name that is not a reserved HEC name.")
 
 
 def build_api_path(args):
@@ -58,7 +61,7 @@ def build_api_path(args):
     parts = [args[key] for key in ("api_namespace", "api_user", "api_app")]
 
     if any(not part or part in ("-", "*") for part in parts):
-        raise AnsibleActionFail("Use a specific nonempty API namespace, user, and app.")
+        raise HecError("Use a specific nonempty API namespace, user, and app.")
 
     return "/".join(quote(part, safe="") for part in parts) + "/data/inputs/http"
 
@@ -197,7 +200,7 @@ class HecRequest(SplunkRequest):
             options = {"headers": headers} if headers is not None else {}
             code, response = self.connection.send_request(method, uri, payload=payload, **options)
         except Exception:
-            raise AnsibleActionFail(
+            raise HecError(
                 "HEC transport failed. Check the management connection and certificates."
             ) from None
 
@@ -205,7 +208,7 @@ class HecRequest(SplunkRequest):
             raise HecNotFound("HEC endpoint or token was not found.")
 
         if not 200 <= code < 300:
-            raise AnsibleActionFail("HEC management request failed with HTTP status %s." % code)
+            raise HecError("HEC management request failed with HTTP status %s." % code)
 
         return response
 
@@ -214,14 +217,14 @@ class HecRequest(SplunkRequest):
         return self.create_update(path, data=settings, content_type=FORM_CONTENT_TYPE)
 
 
-class HecNotFound(AnsibleActionFail):
+class HecNotFound(HecError):
     """Identify HTTP 404 responses without inspecting response messages."""
 
 
 def _entries(response):
     """Require the native entry list before interpreting a response."""
     if not isinstance(response, dict) or not isinstance(response.get("entry"), list):
-        raise AnsibleActionFail("Splunk returned an invalid HEC token response.")
+        raise HecError("Splunk returned an invalid HEC token response.")
 
     return response["entry"]
 
@@ -234,7 +237,7 @@ def _normalize_entry(entry):
 
         return normalize_token(entry)
     except (KeyError, TypeError, ValueError):
-        raise AnsibleActionFail("Splunk returned an invalid HEC token entry.") from None
+        raise HecError("Splunk returned an invalid HEC token entry.") from None
 
 
 def read_tokens(request, base):
@@ -257,7 +260,7 @@ def read_tokens(request, base):
         try:
             total = int(response.get("paging", {}).get("total", offset + len(entries)))
         except (TypeError, ValueError, AttributeError):
-            raise AnsibleActionFail("Splunk returned invalid HEC pagination metadata.") from None
+            raise HecError("Splunk returned invalid HEC pagination metadata.") from None
 
         for entry in entries:
             token = _normalize_entry(entry)
@@ -268,7 +271,7 @@ def read_tokens(request, base):
         offset += len(entries)
 
         if total < offset or (not entries and offset < total):
-            raise AnsibleActionFail("Splunk returned incomplete HEC pagination results.")
+            raise HecError("Splunk returned incomplete HEC pagination results.")
 
         if offset >= total:
             return tokens
@@ -290,11 +293,11 @@ def read_token(request, base, name):
         return None
 
     if len(entries) != 1:
-        raise AnsibleActionFail("Splunk returned multiple HEC tokens for one name.")
+        raise HecError("Splunk returned multiple HEC tokens for one name.")
 
     token = _normalize_entry(entries[0])
 
     if token is None or token["name"] != name:
-        raise AnsibleActionFail("Splunk returned a different HEC token than requested.")
+        raise HecError("Splunk returned a different HEC token than requested.")
 
     return token

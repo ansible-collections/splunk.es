@@ -13,6 +13,7 @@ from ansible.module_utils.connection import Connection
 from ansible.plugins.action import ActionBase
 
 from ansible_collections.splunk.es.plugins.module_utils.hec import (
+    HecError,
     HecRequest,
     build_api_path,
     read_token,
@@ -26,10 +27,6 @@ from ansible_collections.splunk.es.plugins.modules.splunk_hec_token_info import 
 class ActionModule(ActionBase):
     """Read token settings with secret retrieval disabled by default."""
 
-    def fail_json(self, msg):
-        """Raise an action failure with a safe message."""
-        raise AnsibleActionFail(msg)
-
     def run(self, tmp=None, task_vars=None):
         """Return matching tokens without changing Splunk configuration."""
         self._supports_check_mode = True
@@ -39,6 +36,23 @@ class ActionModule(ActionBase):
         if not check_argspec(self, result, DOCUMENTATION, remove_empty=False):
             return result
 
+        try:
+            return self._run_validated(result)
+        except HecError as error:
+            raise AnsibleActionFail(str(error)) from error
+
+    def _run_validated(self, result):
+        """Process validated arguments through the native HEC API.
+
+        Args:
+            result: The initial action result with changed set to false.
+
+        Returns:
+            The action result after token configuration or query operations.
+
+        Raises:
+            HecError: The native API returns an invalid response or rejects a request.
+        """
         args = self._task.args
         base = build_api_path(args)
         request = HecRequest(self, Connection(self._connection.socket_path))

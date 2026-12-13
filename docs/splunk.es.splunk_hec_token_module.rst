@@ -1212,7 +1212,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-indent-desc"></div><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
 
-      The token value, masked unless secret retrieval is explicitly enabled.
+      The token value, always masked by this module.
 
 
       .. rst-class:: ansible-option-line
@@ -1741,7 +1741,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-indent-desc"></div><div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
 
-      The token value, masked unless secret retrieval is explicitly enabled.
+      The token value, always masked by this module.
 
 
       .. rst-class:: ansible-option-line

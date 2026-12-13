@@ -161,7 +161,7 @@ hec_token:
           description: Whether the token is disabled.
           type: bool
         token:
-          description: The token value, masked unless secret retrieval is explicitly enabled.
+          description: The token value, always masked by this module.
           type: str
     after:
       description: The resulting configuration, or null after deletion. Check mode returns predicted supplied settings.
@@ -196,6 +196,6 @@ hec_token:
           description: Whether the token is disabled.
           type: bool
         token:
-          description: The token value, masked unless secret retrieval is explicitly enabled.
+          description: The token value, always masked by this module.
           type: str
 """

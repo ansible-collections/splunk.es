@@ -234,11 +234,12 @@ def test_encoded_names(api, name):
 
 
 @pytest.mark.parametrize("code", [400, 401, 403, 409, 500])
-def test_errors_do_not_expose_response_secrets(api, code):
+@pytest.mark.parametrize("information_query", [False, True])
+def test_errors_do_not_expose_response_secrets(api, code, information_query):
     api[2].send_request.side_effect = lambda *a, **kw: (code, {"token": SECRET})
 
     with pytest.raises(AnsibleActionFail) as error:
-        run({"name": "test"})
+        run({"name": "test"}, info=information_query)
 
     assert str(code) in str(error.value)
     assert SECRET not in str(error.value)
