@@ -1,0 +1,200 @@
+---
+- name: Set unique token names
+  ansible.builtin.set_fact:
+    hec_test_name: "ansible_hec_{{ 999999999 | random }}"
+    hec_other_name: "ansible_hec_other_{{ 999999999 | random }}"
+
+- name: Test HEC token configuration
+  block:
+    - name: Create an unrelated token
+      splunk.es.splunk_hec_token:
+        name: "{{ hec_other_name }}"
+        disabled: true
+
+    - name: Predict token creation
+      splunk.es.splunk_hec_token:
+        name: "{{ hec_test_name }}"
+        disabled: true
+      check_mode: true
+      register: hec_create_check
+
+    - name: Query the token after creation check mode
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+      register: hec_missing
+
+    - name: Verify creation check mode
+      ansible.builtin.assert:
+        that:
+          - hec_create_check.changed
+          - hec_missing.tokens | length == 0
+
+    - name: Create a disabled token
+      splunk.es.splunk_hec_token: &hec_create
+        name: "{{ hec_test_name }}"
+        description: Ansible HEC integration test
+        index: "{{ hec_test_index }}"
+        allowed_indexes: ["{{ hec_test_index }}"]
+        host: ansible-hec-test
+        source: ansible-hec-test
+        sourcetype: _json
+        use_ack: false
+        disabled: true
+      register: hec_created
+
+    - name: Repeat token creation
+      splunk.es.splunk_hec_token: *hec_create
+      register: hec_repeated
+
+    - name: Retrieve the initial secret for preservation checks
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+        include_token: true
+      no_log: true
+      register: hec_initial_secret
+
+    - name: Predict a partial update
+      splunk.es.splunk_hec_token:
+        name: "{{ hec_test_name }}"
+        description: Updated description
+      check_mode: true
+      register: hec_update_check
+
+    - name: Verify update check mode through the information module
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+      register: hec_after_check
+
+    - name: Update the token description
+      splunk.es.splunk_hec_token: &hec_update
+        name: "{{ hec_test_name }}"
+        description: Updated description
+      register: hec_updated
+
+    - name: Repeat the partial update
+      splunk.es.splunk_hec_token: *hec_update
+      register: hec_update_repeat
+
+    - name: Enable the token
+      splunk.es.splunk_hec_token: &hec_enable
+        name: "{{ hec_test_name }}"
+        disabled: false
+      register: hec_enabled
+
+    - name: Repeat token enablement
+      splunk.es.splunk_hec_token: *hec_enable
+      register: hec_enable_repeat
+
+    - name: Disable the token
+      splunk.es.splunk_hec_token: &hec_disable
+        name: "{{ hec_test_name }}"
+        disabled: true
+      register: hec_disabled
+
+    - name: Repeat token disablement
+      splunk.es.splunk_hec_token: *hec_disable
+      register: hec_disable_repeat
+
+    - name: Query the disabled token
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+        disabled: true
+      register: hec_filtered
+
+    - name: Query all visible tokens
+      splunk.es.splunk_hec_token_info:
+      check_mode: true
+      register: hec_all
+
+    - name: Verify lifecycle and partial update results
+      ansible.builtin.assert:
+        that:
+          - hec_created.changed
+          - not hec_repeated.changed
+          - hec_update_check.changed
+          - hec_after_check.tokens[0].description == 'Ansible HEC integration test'
+          - hec_updated.changed
+          - not hec_update_repeat.changed
+          - hec_updated.hec_token.after.index == hec_test_index
+          - hec_updated.hec_token.after.host == 'ansible-hec-test'
+          - hec_enabled.changed
+          - not hec_enable_repeat.changed
+          - hec_disabled.changed
+          - not hec_disable_repeat.changed
+          - hec_filtered.tokens | length == 1
+          - hec_filtered.tokens[0].token == 'VALUE_SPECIFIED_IN_NO_LOG_PARAMETER'
+          - not hec_all.changed
+          - hec_other_name in (hec_all.tokens | map(attribute='name') | list)
+
+    - name: Clear an explicit string and index list
+      splunk.es.splunk_hec_token:
+        name: "{{ hec_test_name }}"
+        description: ""
+        allowed_indexes: []
+        use_ack: true
+      register: hec_cleared
+
+    - name: Verify explicit empty settings and acknowledgment
+      ansible.builtin.assert:
+        that:
+          - hec_cleared.changed
+          - hec_cleared.hec_token.after.description | default('') == ''
+          - hec_cleared.hec_token.after.allowed_indexes | default([]) == []
+          - hec_cleared.hec_token.after.use_ack
+
+    - name: Retrieve the token after updates
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+        include_token: true
+      no_log: true
+      register: hec_final_secret
+
+    - name: Verify token preservation
+      ansible.builtin.assert:
+        that:
+          - hec_initial_secret.tokens[0].token == hec_final_secret.tokens[0].token
+      no_log: true
+
+    - name: Predict token deletion
+      splunk.es.splunk_hec_token:
+        name: "{{ hec_test_name }}"
+        state: absent
+      check_mode: true
+      register: hec_delete_check
+
+    - name: Confirm deletion check mode preserves the token
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+      register: hec_before_delete
+
+    - name: Delete the token
+      splunk.es.splunk_hec_token: &hec_delete
+        name: "{{ hec_test_name }}"
+        state: absent
+      register: hec_deleted
+
+    - name: Repeat token deletion
+      splunk.es.splunk_hec_token: *hec_delete
+      register: hec_delete_repeat
+
+    - name: Query the deleted token
+      splunk.es.splunk_hec_token_info:
+        name: "{{ hec_test_name }}"
+      register: hec_after_delete
+
+    - name: Verify token deletion
+      ansible.builtin.assert:
+        that:
+          - hec_delete_check.changed
+          - hec_before_delete.tokens | length == 1
+          - hec_deleted.changed
+          - not hec_delete_repeat.changed
+          - hec_after_delete.tokens | length == 0
+
+  always:
+    - name: Remove only the tokens created by this test
+      splunk.es.splunk_hec_token:
+        name: "{{ item }}"
+        state: absent
+      loop: ["{{ hec_test_name }}", "{{ hec_other_name }}"]
+      no_log: true
