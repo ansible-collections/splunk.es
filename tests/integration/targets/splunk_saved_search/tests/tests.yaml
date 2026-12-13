@@ -85,7 +85,7 @@
           condition: search count > 0
         alert_actions:
           - type: email
-            to: [nobody@example.invalid]
+            to: [ansible-integration-test@redhat.com]
             subject: Integration test
             message: Test $name$
             include_results: false
