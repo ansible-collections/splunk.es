@@ -10,6 +10,9 @@ import re
 from urllib.parse import quote
 
 
+ACTION_PREFIX = "action."
+
+
 FIELDS = {
     "search": "search",
     "description": "description",
@@ -203,8 +206,8 @@ def action_payload(actions):
 
     for action in actions:
         name = action_name(action)
-        prefix = "action." + name + "."
-        result["action." + name] = scalar_value(action.get("enabled", True))
+        prefix = ACTION_PREFIX + name + "."
+        result[ACTION_PREFIX + name] = scalar_value(action.get("enabled", True))
 
         for key, native in ACTION_FIELDS.get(action["type"], {}).items():
             if key in action:
@@ -301,7 +304,7 @@ def normalize_action(content, name):
 
     kind = name if name in ACTION_FIELDS else "custom"
     action = {"type": kind, "enabled": True}
-    prefix = "action." + name + "."
+    prefix = ACTION_PREFIX + name + "."
     if kind == "custom":
         action.update(
             name=name,
@@ -325,9 +328,9 @@ def normalize_actions(content):
 
     names = set(split_values(content.get("actions", "")))
     names.update(
-        key.removeprefix("action.")
+        key.removeprefix(ACTION_PREFIX)
         for key, value in content.items()
-        if key.startswith("action.") and key.count(".") == 1 and boolean(value)
+        if key.startswith(ACTION_PREFIX) and key.count(".") == 1 and boolean(value)
     )
     return [normalize_action(content, name) for name in sorted(names)]
 
@@ -491,9 +494,9 @@ def redact(config):
         if "url" in action:
             action["url"] = "VALUE_SPECIFIED_IN_NO_LOG_PARAMETER"
         if "parameters" in action:
-            action["parameters"] = {
-                key: "VALUE_SPECIFIED_IN_NO_LOG_PARAMETER" for key in action["parameters"]
-            }
+            action["parameters"] = dict.fromkeys(
+                action["parameters"], "VALUE_SPECIFIED_IN_NO_LOG_PARAMETER"
+            )
 
     return result
 

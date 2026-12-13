@@ -321,8 +321,9 @@ def test_acl_failure_reports_partial_write_and_masks_secret(api, monkeypatch):
         return original(request, path, data, **kwargs)
 
     monkeypatch.setattr(main.SplunkRequest, "create_update", fail_acl)
+    args = create(alert_actions=[{"type": "webhook", "url": "https://example.invalid/secret"}])
     with pytest.raises(AnsibleActionFail, match="write succeeded") as error:
-        run(create(alert_actions=[{"type": "webhook", "url": "https://example.invalid/secret"}]))
+        run(args)
     assert "https://example.invalid/secret" not in str(error.value)
     assert len(api[0]) == 1
 
@@ -576,25 +577,25 @@ def test_null_acl_uses_content_metadata_or_empty_permissions():
 def test_disabled_actions_reject_fields_for_other_action_types(api):
     """Reject ignored cross-type settings even when the action is disabled."""
 
+    args = create(alert_actions=[{"type": "email", "enabled": False, "url": "private-url"}])
     with pytest.raises(AnsibleActionFail, match="different action type"):
-        run(create(alert_actions=[{"type": "email", "enabled": False, "url": "private-url"}]))
+        run(args)
     assert all(call[0] == "GET" for call in api[1])
 
 
 def test_nested_invalid_sensitive_parameters_do_not_leak(api):
     """Collect nested unvalidated secrets before rejecting nonscalar parameters."""
 
+    args = create(
+        alert_actions=[
+            {
+                "type": "custom",
+                "name": "test_action",
+                "parameters": {"param.token": ["private-token"]},
+            }
+        ]
+    )
     with pytest.raises(AnsibleActionFail, match="scalar values") as error:
-        run(
-            create(
-                alert_actions=[
-                    {
-                        "type": "custom",
-                        "name": "test_action",
-                        "parameters": {"param.token": ["private-token"]},
-                    }
-                ]
-            )
-        )
+        run(args)
     assert "private-token" not in str(error.value)
     assert all(call[0] == "GET" for call in api[1])
