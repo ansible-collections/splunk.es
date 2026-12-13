@@ -364,3 +364,29 @@ def test_creation_with_allowed_indexes_requires_default_index(api, check):
         run({"name": "test", "allowed_indexes": ["main"]}, check=check)
 
     assert all(call[0] == "GET" for call in api[1])
+
+
+@pytest.mark.parametrize(
+    "settings,message",
+    [
+        ({}, "did not apply"),
+        ({"disabled": False}, "did not return"),
+    ],
+)
+def test_token_disappears_after_update(api, settings, message):
+    """Report a task failure when a token disappears before either readback."""
+    run({"name": "test", "description": "old"})
+    original = api[2].send_request.side_effect
+
+    def send(method, *args, **kwargs):
+        response = original(method, *args, **kwargs)
+
+        if method == "POST":
+            api[0].pop("test")
+
+        return response
+
+    api[2].send_request.side_effect = send
+
+    with pytest.raises(AnsibleActionFail, match=message):
+        run({"name": "test", "description": "updated", **settings})

@@ -86,7 +86,7 @@ def normalize_indexes(value):
     if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
         raise ValueError("Invalid HEC index list.")
 
-    return sorted(set(item.strip() for item in values if item.strip()))
+    return sorted({item.strip() for item in values if item.strip()})
 
 
 def normalize_token(entry):

@@ -67,7 +67,7 @@ class ActionModule(ActionBase):
         after = read_token(request, base, desired["name"])
 
         if after is None or token_changes(after, desired):
-            self.fail_json("Splunk did not apply the requested HEC token settings.")
+            raise HecError("Splunk did not apply the requested HEC token settings.")
 
         if before and before.get("token") != after.get("token"):
             self.fail_json("Splunk changed the HEC token value during a configuration update.")
@@ -82,7 +82,7 @@ class ActionModule(ActionBase):
         current = read_token(request, base, desired["name"])
 
         if current is None:
-            self.fail_json("Splunk did not return the HEC token after creation or update.")
+            raise HecError("Splunk did not return the HEC token after creation or update.")
 
         if current.get("disabled") == desired["disabled"]:
             return
