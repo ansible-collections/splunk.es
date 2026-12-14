@@ -196,7 +196,8 @@ def test_studio_create_and_read_special_characters(api):
     assert payload(call)["name"] == "example"
 
     xml = payload(call)["eai:data"]
-    assert '<dashboard version="2">' in xml and "<![CDATA[" in xml
+    assert '<dashboard version="2">' in xml
+    assert "<![CDATA[" in xml
     assert json.loads(describe(view(xml))["definition"]) == data
 
 
@@ -286,8 +287,10 @@ def test_report_partial_permission_failure(api):
 
     result = run(name="example", definition=XML, permissions={"sharing": "app"})
 
-    assert result["failed"] and result["changed"]
-    assert "Access denied" in result["msg"] and "saved the dashboard" in result["msg"]
+    assert result["failed"]
+    assert result["changed"]
+    assert "Access denied" in result["msg"]
+    assert "saved the dashboard" in result["msg"]
     assert api.call_count == 3
 
 
@@ -328,7 +331,8 @@ def test_detect_unapplied_settings_after_write(api):
 
     result = run(name="example", label="New")
 
-    assert result["failed"] and result["changed"]
+    assert result["failed"]
+    assert result["changed"]
     assert "did not retain" in result["msg"]
 
 
