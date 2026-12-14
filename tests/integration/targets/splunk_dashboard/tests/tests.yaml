@@ -1,0 +1,241 @@
+---
+- name: Select unique dashboard IDs
+  ansible.builtin.set_fact:
+    dashboard_prefix: "ansible_dashboard_{{ now(utc=true, fmt='%Y%m%d%H%M%S') }}_{{ 999999 | random }}"
+
+- name: Test dashboard management and queries
+  vars:
+    xml_name: "{{ dashboard_prefix }}_xml"
+    studio_name: "{{ dashboard_prefix }}_studio"
+    xml_definition: |
+      <dashboard version="1.1">
+        <label>Event count</label>
+        <row><panel><single><search>
+          <query>| makeresults count=2 | stats count</query>
+        </search></single></panel></row>
+      </dashboard>
+    studio_definition: |
+      {
+        "title": "Test results",
+        "description": "Dashboard integration test",
+        "visualizations": {
+          "table": {"type": "splunk.table", "dataSources": {"primary": "results"}},
+          "chart": {"type": "splunk.column", "dataSources": {"primary": "results"}}
+        },
+        "dataSources": {
+          "results": {"type": "ds.search", "name": "Results", "options": {"query": "| makeresults | eval category=\"Example\", value=3 | table category value"}}
+        },
+        "inputs": {},
+        "layout": {
+          "type": "absolute",
+          "options": {"width": 1200, "height": 400},
+          "structure": [
+            {"item": "table", "type": "block", "position": {"x": 0, "y": 0, "w": 600, "h": 400}},
+            {"item": "chart", "type": "block", "position": {"x": 600, "y": 0, "w": 600, "h": 400}}
+          ]
+        }
+      }
+  module_defaults:
+    splunk.es.splunk_dashboard:
+      app_context: search
+    splunk.es.splunk_dashboard_info:
+      app_context: search
+  block:
+    - name: Predict SimpleXML creation
+      splunk.es.splunk_dashboard: &create_xml
+        name: "{{ xml_name }}"
+        definition: "{{ xml_definition }}"
+      check_mode: true
+      register: prediction
+
+    - name: Read the dashboard after check mode
+      splunk.es.splunk_dashboard_info:
+        name: "{{ xml_name }}"
+      register: missing
+
+    - name: Verify that check mode made no changes
+      ansible.builtin.assert:
+        that:
+          - prediction.changed
+          - prediction.dashboard.before is none
+          - missing.dashboards | length == 0
+
+    - name: Create a SimpleXML dashboard
+      splunk.es.splunk_dashboard: *create_xml
+      register: xml_created
+
+    - name: Repeat SimpleXML creation
+      splunk.es.splunk_dashboard: *create_xml
+      register: xml_repeated
+
+    - name: Create a Studio dashboard with a table and a chart
+      splunk.es.splunk_dashboard: &create_studio
+        name: "{{ studio_name }}"
+        dashboard_type: dashboard_studio
+        definition: "{{ studio_definition }}"
+      register: studio_created
+
+    - name: Repeat Studio creation
+      splunk.es.splunk_dashboard: *create_studio
+      register: studio_repeated
+
+    - name: Find both dashboards by app, owner, and ID pattern
+      splunk.es.splunk_dashboard_info:
+        name_pattern: "{{ dashboard_prefix }}_*"
+        owner: "{{ ansible_user }}"
+      check_mode: true
+      register: dashboard_query
+
+    - name: Check creation, repeated requests, and query results
+      ansible.builtin.assert:
+        that:
+          - xml_created.changed and studio_created.changed
+          - not xml_repeated.changed and not studio_repeated.changed
+          - xml_created.dashboard.after.dashboard_type == 'simplexml'
+          - xml_created.dashboard.after.permissions.sharing == 'user'
+          - studio_created.dashboard.after.dashboard_type == 'dashboard_studio'
+          - not dashboard_query.changed
+          - dashboard_query.dashboards | map(attribute='name') | sort == [studio_name, xml_name] | sort
+
+    - name: Update one panel query
+      splunk.es.splunk_dashboard: &update_xml
+        name: "{{ xml_name }}"
+        definition: "{{ xml_definition | replace('count=2', 'count=3') }}"
+      register: xml_updated
+
+    - name: Repeat the panel update
+      splunk.es.splunk_dashboard: *update_xml
+      register: xml_update_repeat
+
+    - name: Change the Studio chart
+      splunk.es.splunk_dashboard: &update_studio
+        name: "{{ studio_name }}"
+        definition: "{{ studio_definition | replace('splunk.column', 'splunk.bar') | from_json }}"
+      register: studio_updated
+
+    - name: Repeat the chart update
+      splunk.es.splunk_dashboard: *update_studio
+      register: studio_update_repeat
+
+    - name: Read the Studio dashboard by label and ID
+      splunk.es.splunk_dashboard_info:
+        name: "{{ studio_name }}"
+        label: Test results
+      register: studio_info
+
+    - name: Check panel and visualization changes
+      ansible.builtin.assert:
+        that:
+          - xml_updated.changed and studio_updated.changed
+          - not xml_update_repeat.changed and not studio_update_repeat.changed
+          - "'count=3' in xml_updated.dashboard.after.definition"
+          - studio_info.dashboards | length == 1
+          - (studio_info.dashboards[0].definition | from_json).visualizations.chart.type == 'splunk.bar'
+          - (studio_info.dashboards[0].definition | from_json).visualizations.table.type == 'splunk.table'
+
+    - name: Share the private dashboard with the app
+      splunk.es.splunk_dashboard: &share
+        name: "{{ xml_name }}"
+        permissions:
+          sharing: app
+          read_roles: [admin]
+          write_roles: [admin]
+      register: shared
+
+    - name: Repeat the permission change
+      splunk.es.splunk_dashboard: *share
+      register: share_repeat
+
+    - name: Update only the read roles
+      splunk.es.splunk_dashboard:
+        name: "{{ xml_name }}"
+        permissions:
+          read_roles: ['*']
+      register: read_change
+
+    - name: Update only the write roles
+      splunk.es.splunk_dashboard: &clear_write
+        name: "{{ xml_name }}"
+        permissions:
+          write_roles: []
+      register: write_change
+
+    - name: Repeat the write role change
+      splunk.es.splunk_dashboard: *clear_write
+      register: write_repeat
+
+    - name: Read the shared dashboard
+      splunk.es.splunk_dashboard_info:
+        name: "{{ xml_name }}"
+      register: shared_info
+
+    - name: Change the title and share the dashboard with all apps
+      splunk.es.splunk_dashboard: &publish
+        name: "{{ xml_name }}"
+        label: Updated event count
+        permissions:
+          sharing: global
+      register: published
+
+    - name: Repeat the title and sharing change
+      splunk.es.splunk_dashboard: *publish
+      register: published_repeat
+
+    - name: Query another app
+      splunk.es.splunk_dashboard_info:
+        name_pattern: "{{ dashboard_prefix }}_*"
+        app_context: SplunkEnterpriseSecuritySuite
+      register: other_app
+
+    - name: Verify sharing, independent role updates, and app isolation
+      ansible.builtin.assert:
+        that:
+          - shared.changed and not share_repeat.changed
+          - read_change.changed and write_change.changed and not write_repeat.changed
+          - read_change.dashboard.after.permissions.write_roles == ['admin']
+          - shared_info.dashboards[0].permissions.sharing == 'app'
+          - shared_info.dashboards[0].permissions.read_roles == ['*']
+          - shared_info.dashboards[0].permissions.write_roles == []
+          - shared_info.dashboards[0].definition == xml_updated.dashboard.after.definition
+          - published.changed and not published_repeat.changed
+          - published.dashboard.after.label == 'Updated event count'
+          - published.dashboard.after.permissions.sharing == 'global'
+          - other_app.dashboards | length == 0
+
+    - name: Predict deletion
+      splunk.es.splunk_dashboard: &delete_xml
+        name: "{{ xml_name }}"
+        state: absent
+      check_mode: true
+      register: predicted_delete
+
+    - name: Delete the shared dashboard
+      splunk.es.splunk_dashboard: *delete_xml
+      register: deleted
+
+    - name: Repeat deletion
+      splunk.es.splunk_dashboard: *delete_xml
+      register: delete_repeat
+
+    - name: Delete the Studio dashboard
+      splunk.es.splunk_dashboard:
+        name: "{{ studio_name }}"
+        state: absent
+      register: studio_deleted
+
+    - name: Verify deletion
+      ansible.builtin.assert:
+        that:
+          - predicted_delete.changed and deleted.changed and studio_deleted.changed
+          - not delete_repeat.changed
+          - deleted.dashboard.after is none
+
+  always:
+    - name: Remove any remaining test dashboards
+      splunk.es.splunk_dashboard:
+        name: "{{ item }}"
+        owner: "{{ ansible_user }}"
+        state: absent
+      loop:
+        - "{{ xml_name }}"
+        - "{{ studio_name }}"

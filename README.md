@@ -17,7 +17,7 @@ and provide feedback about.
 
 ## Description
 
-This collection provides Ansible modules and plugins to automate security operations in [Splunk Enterprise Security](https://www.splunk.com/en_us/software/enterprise-security.html), including management of correlation searches, findings, investigations, response plans, and data inputs.
+This collection provides Ansible modules and plugins to automate security operations in [Splunk Enterprise Security](https://www.splunk.com/en_us/software/enterprise-security.html), including management of correlation searches, findings, investigations, response plans, dashboards, and data inputs.
 
 ## Communication
 
@@ -76,6 +76,8 @@ Name | Description
 [splunk.es.splunk_asset_identity_source_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_asset_identity_source_info_module.rst)|Read source settings and precedence for Splunk ES assets and identities
 [splunk.es.splunk_correlation_search_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_correlation_search_info_module.rst)|Gather information about Splunk Enterprise Security Correlation Searches
 [splunk.es.splunk_correlation_searches](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_correlation_searches_module.rst)|Splunk Enterprise Security Correlation searches resource module
+[splunk.es.splunk_dashboard](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_dashboard_module.rst)|Manage Splunk dashboards and role permissions
+[splunk.es.splunk_dashboard_info](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_dashboard_info_module.rst)|Read Splunk dashboards, definitions, and permissions
 [splunk.es.splunk_data_inputs_monitor](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_data_inputs_monitor_module.rst)|Splunk Data Inputs of type Monitor resource module
 [splunk.es.splunk_data_inputs_network](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_data_inputs_network_module.rst)|Manage Splunk Data Inputs of type TCP or UDP resource module
 [splunk.es.splunk_finding](https://github.com/ansible-collections/splunk.es/blob/main/docs/splunk.es.splunk_finding_module.rst)|Manage Splunk Enterprise Security findings
