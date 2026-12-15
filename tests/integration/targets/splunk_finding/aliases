@@ -1,0 +1,3 @@
+splunk_finding_info
+needs/file/plugins/action/splunk_finding.py
+needs/file/plugins/action/splunk_finding_info.py

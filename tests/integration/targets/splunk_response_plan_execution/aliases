@@ -1,0 +1,3 @@
+splunk_response_plan_execution_info
+needs/file/plugins/action/splunk_response_plan_execution.py
+needs/file/plugins/action/splunk_response_plan_execution_info.py

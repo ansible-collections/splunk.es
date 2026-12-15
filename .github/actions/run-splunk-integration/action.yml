@@ -1,0 +1,101 @@
+---
+name: Run Splunk integration tests
+description: Install Ansible and run network integration tests on the Splunk servers.
+
+inputs:
+  ansible-ref:
+    description: Ansible Git reference
+    required: true
+  python-version:
+    description: Python version on the runner
+    required: true
+  targets:
+    description: Space-separated target names or all
+    required: true
+  splunk-es-9-4:
+    description: Address of the Splunk 9.4 server
+    required: true
+  splunk-es-10-4:
+    description: Address of the Splunk 10.4 server
+    required: true
+  splunk-username:
+    description: Splunk user name
+    required: true
+  splunk-password:
+    description: Splunk password
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Validate the target list
+      shell: bash
+      env:
+        TARGETS: ${{ inputs.targets }}
+        EVENT: ${{ github.event_name }}
+      run: |
+        if [[ "$EVENT" == pull_request_target ]]; then
+          [[ "$TARGETS" =~ ^splunk_[a-z0-9_]+(\ splunk_[a-z0-9_]+)*$ ]]
+        else
+          [[ "$TARGETS" == all ]]
+        fi
+
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+        path: ansible_collections/splunk/es
+        ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+        allow-unsafe-pr-checkout: true
+
+    - name: Install ansible-core (${{ inputs.ansible-ref }})
+      working-directory: ansible_collections/splunk/es
+      env:
+        ANSIBLE_VERSION: ${{ inputs.ansible-ref }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        integration_venv="$(mktemp -d "${RUNNER_TEMP}/splunk-es-venv.XXXXXX")"
+        printf 'INTEGRATION_VENV=%s\n' "${integration_venv}" >> "${GITHUB_ENV}"
+        python${{ inputs.python-version }} -m venv "${integration_venv}"
+        source "${integration_venv}/bin/activate"
+        python -m pip install "git+https://github.com/ansible/ansible.git@${ANSIBLE_VERSION}"
+
+    - name: Install collection dependencies
+      shell: bash
+      run: |
+        source "${INTEGRATION_VENV}/bin/activate"
+        ansible-galaxy collection install ansible.utils ansible.netcommon -p ./ansible_collections
+
+    - name: Generate inventory file
+      working-directory: ansible_collections/splunk/es
+      shell: bash
+      run: tests/integration/generate_inventory.sh
+      env:
+        SPLUNK_ES_9_4: ${{ inputs.splunk-es-9-4 }}
+        SPLUNK_ES_10_4: ${{ inputs.splunk-es-10-4 }}
+        SPLUNK_USERNAME: ${{ inputs.splunk-username }}
+        SPLUNK_PASSWORD: ${{ inputs.splunk-password }}
+
+    - name: Run network integration tests
+      env:
+        TARGETS: ${{ inputs.targets }}
+      working-directory: ansible_collections/splunk/es
+      shell: bash
+      run: |
+        set -euo pipefail
+        source "${INTEGRATION_VENV}/bin/activate"
+        targets=()
+        if [[ "$TARGETS" != all ]]; then
+          read -r -a targets <<< "$TARGETS"
+        fi
+        ansible-test network-integration -v --color yes "${targets[@]}"
+
+    - name: Clean integration files
+      if: always()
+      shell: bash
+      run: |
+        rm -f -- ansible_collections/splunk/es/tests/integration/inventory.networking
+        if [[ -n "${INTEGRATION_VENV:-}" ]]; then
+          rm -rf -- "${INTEGRATION_VENV}"
+        fi

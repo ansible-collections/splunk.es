@@ -6,3 +6,11 @@ splunk_asset_identity_source
 splunk_asset_identity_source_info
 splunk_lookup_table
 splunk_lookup_table_info
+needs/file/plugins/action/splunk_asset_identity_field.py
+needs/file/plugins/action/splunk_asset_identity_field_info.py
+needs/file/plugins/action/splunk_asset_identity_lookup.py
+needs/file/plugins/action/splunk_asset_identity_lookup_info.py
+needs/file/plugins/action/splunk_asset_identity_source.py
+needs/file/plugins/action/splunk_asset_identity_source_info.py
+needs/file/plugins/action/splunk_lookup_table.py
+needs/file/plugins/action/splunk_lookup_table_info.py

@@ -1,7 +1,7 @@
 # Splunk Enterprise Security Ansible Collection
 
 [![Units](https://github.com/ansible-collections/splunk.es/actions/workflows/units.yml/badge.svg)](https://github.com/ansible-collections/splunk.es/actions/workflows/units.yml)
-[![Integration Tests](https://github.com/ansible-collections/splunk.es/actions/workflows/network_integration.yml/badge.svg?branch=main&event=schedule)](https://github.com/ansible-collections/splunk.es/actions/workflows/network_integration.yml)
+[![Weekly Integration Tests](https://github.com/ansible-collections/splunk.es/actions/workflows/ansible-integration-weekly.yml/badge.svg?branch=main&event=schedule)](https://github.com/ansible-collections/splunk.es/actions/workflows/ansible-integration-weekly.yml)
 [![SonarCloud Coverage](https://sonarcloud.io/api/project_badges/measure?project=ansible-collections_splunk.es&metric=coverage)](https://sonarcloud.io/project/overview?id=ansible-collections_splunk.es)
 
 This is the [Ansible
@@ -378,6 +378,20 @@ Sanity and unit tests run automatically on every pull request and on a nightly s
 - `stable-2.18`
 - `stable-2.20`
 - `stable-2.21`
+
+### Network integration tests
+
+Pull requests to `main` that change plugins or integration tests use `stable-2.18` with Python 3.12.
+The workflow selects the affected targets before it requests approval.
+If no targets apply, the workflow skips approval and integration tests.
+
+Every Monday at 02:00 UTC, the weekly workflow runs all targets on ansible-core 2.16, 2.18, 2.20, 2.21, and 2.22.
+The workflow runs one version at a time.
+To run the complete suite manually, start the **Integration Weekly** workflow.
+
+For each action plugin, add `needs/file/plugins/action/<plugin>.py` to the test target's `aliases` file.
+If the module name differs from the target name, add the module name on a separate line.
+These entries let `ansible-test` select targets for changes to modules, action plugins, and shared utilities.
 
 ### Splunk Enterprise Security versions
 

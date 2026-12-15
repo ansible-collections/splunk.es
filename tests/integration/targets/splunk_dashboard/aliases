@@ -1,1 +1,3 @@
 splunk_dashboard_info
+needs/file/plugins/action/splunk_dashboard.py
+needs/file/plugins/action/splunk_dashboard_info.py

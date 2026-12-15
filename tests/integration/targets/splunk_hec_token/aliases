@@ -1,1 +1,3 @@
 splunk_hec_token_info
+needs/file/plugins/action/splunk_hec_token.py
+needs/file/plugins/action/splunk_hec_token_info.py

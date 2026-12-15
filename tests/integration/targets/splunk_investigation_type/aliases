@@ -1,0 +1,3 @@
+splunk_investigation_type_info
+needs/file/plugins/action/splunk_investigation_type.py
+needs/file/plugins/action/splunk_investigation_type_info.py
