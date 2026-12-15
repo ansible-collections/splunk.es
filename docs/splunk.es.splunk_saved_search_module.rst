@@ -1464,7 +1464,9 @@ Parameters
 
         <div class="ansible-option-indent-desc"></div><div class="ansible-option-cell">
 
-      The cron expression used by the Splunk scheduler.
+      Supply a nonempty cron expression when you enable scheduling.
+
+      With :literal:`merged`\ , you can use the existing expression.
 
 
       .. raw:: html
@@ -1639,7 +1641,7 @@ Parameters
 
       Custom action parameters merge in both states. Omitted custom parameters remain unchanged.
 
-      Permissions remain unchanged unless supplied.
+      Permissions and alert tracking remain unchanged unless supplied.
 
       Use :literal:`deleted` to remove the search.
 
@@ -1854,6 +1856,12 @@ Parameters
         <div class="ansible-option-cell">
 
       Whether Splunk records triggered alerts.
+
+      If you omit this option, Splunk uses its default on creation. Updates and replacements preserve the existing setting.
+
+      Splunk defaults to :literal:`auto`\ , which uses the tracking settings of the alert actions.
+
+      An explicit value requires read access to :literal:`configs/conf\-savedsearches` for the search. The saved search endpoint can report :literal:`false` for both :literal:`auto` and disabled tracking.
 
 
       .. rst-class:: ansible-option-line

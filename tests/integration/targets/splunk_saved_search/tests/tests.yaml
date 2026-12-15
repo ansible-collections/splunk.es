@@ -103,24 +103,6 @@
           - configured.changed
           - not repeated_actions.changed
 
-    - name: Configure an installed script when a test filename is supplied
-      splunk.es.splunk_saved_search:
-        name: "{{ saved_search_test_name }}"
-        alert_actions:
-          - type: script
-            filename: "{{ saved_search_test_script }}"
-      when: saved_search_test_script | default('') | length > 0
-
-    - name: Configure an installed custom action when test parameters are supplied
-      splunk.es.splunk_saved_search:
-        name: "{{ saved_search_test_name }}"
-        alert_actions:
-          - type: custom
-            name: "{{ saved_search_test_action }}"
-            parameters: "{{ saved_search_test_action_parameters | default({}) }}"
-      when: saved_search_test_action | default('') | length > 0
-      no_log: true
-
     - name: Change app sharing and clear explicit role lists
       splunk.es.splunk_saved_search: &acl
         name: "{{ saved_search_test_name }}"

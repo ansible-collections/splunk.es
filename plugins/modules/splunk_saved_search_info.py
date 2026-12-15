@@ -13,7 +13,7 @@ version_added: 6.1.0
 options:
   name:
     description:
-    - The exact saved search name. Mutually exclusive with C(name_pattern).
+    - The exact saved search name. Supply a nonempty value. Mutually exclusive with C(name_pattern).
     type: str
   app_context:
     description:
@@ -25,7 +25,7 @@ options:
     type: str
   name_pattern:
     description:
-    - A case-sensitive shell wildcard pattern for saved search names.
+    - A nonempty, case-sensitive shell wildcard pattern for saved search names.
     type: str
 author: Ron Gershburg (@rgershbu)
 """
@@ -41,6 +41,8 @@ RETURN = r"""
 saved_searches:
   description: The matching saved searches, including configuration, permissions,
     disabled state, and next scheduled time. Sensitive action values are masked.
+    The C(track) field shows the boolean that Splunk returns. Splunk can return C(false)
+    for both automatic and disabled tracking.
   type: list
   elements: dict
   returned: always

@@ -11,6 +11,9 @@ from urllib.parse import quote
 
 
 ACTION_PREFIX = "action."
+TRACK_FIELD = "alert.track"
+INVALID_LISTING = "Splunk did not return a valid saved search listing."
+INCOMPLETE_LISTING = "Splunk returned an incomplete saved search listing."
 
 
 FIELDS = {
@@ -27,7 +30,7 @@ FIELDS = {
     "alert_condition.alert_threshold": "alert_threshold",
     "alert_condition.alert_comparator": "alert_comparator",
     "alert_condition.condition": "alert_condition",
-    "track": "alert.track",
+    "track": TRACK_FIELD,
     "throttle.enabled": "alert.suppress",
     "throttle.period": "alert.suppress.period",
     "throttle.fields": "alert.suppress.fields",
@@ -45,7 +48,6 @@ DEFAULTS = {
         "condition": "",
     },
     "trigger_mode": "once",
-    "track": False,
     "throttle": {"enabled": False, "period": "", "fields": []},
 }
 BOOL_FIELDS = {
@@ -335,21 +337,22 @@ def normalize_actions(content):
     return [normalize_action(content, name) for name in sorted(names)]
 
 
-def resource_path(owner, app, name=None):
+def resource_path(owner, app, name=None, endpoint="saved/searches"):
     """Encode namespace components and an optional resource name as path segments."""
 
-    path = "servicesNS/{}/{}/saved/searches".format(quote(owner, safe=""), quote(app, safe=""))
+    path = "servicesNS/{}/{}/{}".format(quote(owner, safe=""), quote(app, safe=""), endpoint)
     return path if name is None else path + "/" + quote(name, safe="")
 
 
-def canonical_path(config):
-    """Build the write path from the resource sharing scope.
+def canonical_path(config, endpoint="saved/searches"):
+    """Build the REST path from the resource sharing scope.
 
     Shared searches use the nobody namespace even when a named user owns them.
     User paths can create private overrides for existing shared searches.
 
     Args:
         config: The existing normalized saved search configuration.
+        endpoint: The REST endpoint for the search or its configuration.
 
     Returns:
         The path of the existing private or shared resource.
@@ -357,7 +360,51 @@ def canonical_path(config):
 
     acl = config["permissions"]
     owner = "nobody" if acl["sharing"] in ("app", "global") else acl["owner"]
-    return resource_path(owner, config["app_context"], config["name"])
+    return resource_path(owner, config["app_context"], config["name"], endpoint)
+
+
+def stored_tracking(request, config):
+    """Read the configured tracking mode for an explicit tracking change.
+
+    The saved search endpoint can return false for both auto and disabled
+    tracking. Read only the tracking field from the same configuration stanza.
+    """
+
+    path = canonical_path(config, "configs/conf-savedsearches")
+    response = request.get_by_path(path, {"f": TRACK_FIELD})
+    entries, total = listing_page(request, response, 0)
+
+    if len(entries) != 1 or total != 1:
+        request.module.fail_json(msg="Splunk did not return one saved search configuration.")
+
+    value = str(entries[0]["content"].get(TRACK_FIELD)).lower()
+    if value == "auto":
+        return value
+
+    if value not in ("0", "1", "true", "false"):
+        request.module.fail_json(msg="Splunk did not return the saved search tracking setting.")
+
+    return scalar_value(boolean(value))
+
+
+def listing_page(request, response, offset):
+    """Check page structure and the reported total before reading search entries."""
+
+    page = response.get("entry") if isinstance(response, dict) else None
+    if not isinstance(page, list) or any(
+        not isinstance(entry, dict) or not isinstance(entry.get("content"), dict) for entry in page
+    ):
+        request.module.fail_json(msg=INVALID_LISTING)
+
+    try:
+        total = int(response.get("paging", {}).get("total", offset + len(page)))
+    except (AttributeError, TypeError, ValueError):
+        request.module.fail_json(msg=INVALID_LISTING)
+
+    if not page and offset < total:
+        request.module.fail_json(msg=INCOMPLETE_LISTING)
+
+    return page, total
 
 
 def list_searches(request, filters):
@@ -388,16 +435,16 @@ def list_searches(request, filters):
         response = request.get_by_path(
             resource_path("-", filters.get("app_context") or "-"), params
         )
-        if not isinstance(response, dict) or not isinstance(response.get("entry"), list):
-            request.module.fail_json(msg="Splunk did not return a valid saved search listing.")
+        page, total = listing_page(request, response, offset)
+        for entry in page:
+            name = entry.get("name")
+            if not isinstance(name, str) or not name.strip():
+                request.module.fail_json(msg=INVALID_LISTING)
+            entries.append(entry)
 
-        page = response["entry"]
-        entries.extend(page)
-        total = int(response.get("paging", {}).get("total", len(entries)))
         if len(entries) >= total:
             break
-        if not page:
-            request.module.fail_json(msg="Splunk returned an incomplete saved search listing.")
+
         offset += len(page)
 
     return [entry for entry in entries if matches(normalize(entry), filters)]
@@ -414,8 +461,8 @@ def matches(config, filters):
     return fnmatch.fnmatchcase(config["name"], filters.get("name_pattern") or "*")
 
 
-def validate_action(action, require_values):
-    """Validate action-specific fields, scalar parameters, and required values."""
+def validate_action(action):
+    """Check the fields and parameters of one action from the task."""
 
     name = action_name(action)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
@@ -433,12 +480,6 @@ def validate_action(action, require_values):
         for value in action.get("parameters", {}).values()
     ):
         return "Custom action parameters must contain scalar values."
-    if not require_values or not action.get("enabled", True):
-        return ""
-
-    required = {"email": "to", "webhook": "url", "script": "filename"}.get(action["type"])
-    if required and not action.get(required):
-        return "The {} action requires {}.".format(name, required)
 
     return ""
 
@@ -457,20 +498,13 @@ def validate_throttle(config):
     return ""
 
 
-def validate(config, require_values=True):
-    """Validate effective conditions, suppression, and unique action definitions."""
-
-    condition = config.get("alert_condition", {})
-    if condition.get("alert_type") == "custom" and not condition.get("condition"):
-        return "A custom alert type requires alert_condition.condition."
-
-    error = validate_throttle(config)
-    if error:
-        return error
+def validate_actions(actions):
+    """Reject invalid task input before the merge can hide duplicate actions."""
 
     seen = set()
-    for action in config.get("alert_actions", []):
-        error = validate_action(action, require_values)
+
+    for action in actions:
+        error = validate_action(action)
         if error:
             return error
 
@@ -481,6 +515,30 @@ def validate(config, require_values=True):
         seen.add(name)
 
     return ""
+
+
+def validate(config, updates):
+    """Check dependent settings after the merge and skip untouched actions."""
+
+    schedule = config.get("schedule", {})
+    if "schedule" in updates and schedule.get("is_scheduled"):
+        if not (schedule.get("cron_schedule") or "").strip():
+            return "Scheduled searches require schedule.cron_schedule."
+
+    condition = config.get("alert_condition", {})
+    if condition.get("alert_type") == "custom" and not condition.get("condition"):
+        return "A custom alert type requires alert_condition.condition."
+
+    supplied = {action_name(action) for action in updates.get("alert_actions", [])}
+    required_fields = {"email": "to", "webhook": "url", "script": "filename"}
+
+    for action in config.get("alert_actions", []):
+        name = action_name(action)
+        required = required_fields.get(name)
+        if name in supplied and required and not action.get(required):
+            return "The {} action requires {}.".format(name, required)
+
+    return validate_throttle(config)
 
 
 def redact(config):

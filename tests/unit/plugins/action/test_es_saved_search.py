@@ -38,11 +38,21 @@ def api(monkeypatch):
         parsed = urlsplit(uri)
         parts = [unquote(part) for part in parsed.path.strip("/").split("/")]
         query = parse_qs(parsed.query)
+        if method == "GET" and parts[3:5] == ["configs", "conf-savedsearches"]:
+            assert query["f"] == ["alert.track"]
+            entry = next(item for item in entries if item["name"] == parts[5])
+            mode = entry["content"].get("alert.track", "auto")
+            return 200, {"entry": [{"content": {"alert.track": mode}}]}
+
         if method == "GET":
             offset = int(query.get("offset", [0])[0])
             page_end = offset + 2
+            page = copy.deepcopy(entries[offset:page_end])
+            for item in page:
+                item["content"]["alert.track"] = item["content"].get("alert.track") == "1"
+
             return 200, {
-                "entry": copy.deepcopy(entries[offset:page_end]),
+                "entry": page,
                 "paging": {"total": len(entries)},
             }
 
@@ -161,6 +171,68 @@ def test_check_mode_never_writes(api, state):
     assert all(call[0] == "GET" for call in api[1])
 
 
+def test_tracking_uses_stored_mode_only_for_explicit_values(api):
+    """Distinguish automatic tracking from false, even when both read as false."""
+
+    entries, calls = api
+    run(create())
+    content = entries[0]["content"]
+    assert "alert.track" not in content
+    assert not run(create(state="replaced"))["changed"]
+    assert not any("conf-savedsearches" in call[1] for call in calls)
+
+    assert run(create(track=False), check=True)["changed"]
+    assert "alert.track" not in content
+    assert run(create(track=False))["changed"]
+    assert content["alert.track"] == "0"
+    assert not run(create(track=False))["changed"]
+    assert run(create(track=True))["changed"]
+    assert content["alert.track"] == "1"
+    assert not run(create(state="replaced"))["changed"]
+    assert content["alert.track"] == "1"
+
+
+def test_schedule_uses_existing_cron_only_on_merge(api):
+    """Reuse a stored schedule and reject removal while scheduling is enabled."""
+
+    run(create(schedule={"cron_schedule": "*/5 * * * *"}))
+    assert run({"name": "report", "schedule": {"is_scheduled": True}})["changed"]
+    api[1].clear()
+
+    for args in (
+        create(schedule={"cron_schedule": ""}),
+        create(state="replaced", schedule={"is_scheduled": True}),
+    ):
+        with pytest.raises(AnsibleActionFail, match="cron_schedule"):
+            run(args, check=True)
+
+    assert all(call[0] == "GET" for call in api[1])
+
+
+def test_merge_leaves_unrelated_stored_actions_untouched(api):
+    """Allow updates when stored actions contain fields that the task cannot set."""
+
+    run(create())
+    content = api[0][0]["content"]
+    content.update(
+        {
+            "actions": "email,notify",
+            "action.email.to": "",
+            "action.notify.param.tags": ["private-value", "second-value"],
+        }
+    )
+    api[1].clear()
+    result = run({"name": "report", "description": "edited"}, diff=True)
+    assert "private-value" not in str(result)
+    writes = [call[2] for call in api[1] if call[0] == "POST"]
+    assert writes == ["description=edited"]
+    assert content["action.notify.param.tags"] == ["private-value", "second-value"]
+
+    args = {"name": "report", "alert_actions": [{"type": "email", "subject": "new"}]}
+    with pytest.raises(AnsibleActionFail, match="requires to"):
+        run(args)
+
+
 def test_actions_preservation_removal_and_redaction(api):
     """Verify action merging, secret masking, and replacement removal."""
 
@@ -254,6 +326,26 @@ def test_owner_transfer_is_idempotent(api):
     assert run({"owner": "analyst"}, info)["saved_searches"][0]["permissions"]["sharing"] == "app"
 
 
+def test_repeated_deletion_only_targets_lookup_owner(api):
+    """Keep the other owner's search when the selected search no longer exists."""
+
+    for owner in ("analyst", "admin"):
+        run(create(lookup_owner=owner, permissions={"owner": owner}))
+
+    args = {
+        "name": "report",
+        "lookup_owner": "analyst",
+        "permissions": {"owner": "admin"},
+        "state": "deleted",
+    }
+    first = run(args)
+    assert first["changed"]
+    assert first["saved_search"]["before"]["permissions"]["owner"] == "analyst"
+    assert not run(args)["changed"]
+    assert not run(args, check=True)["changed"]
+    assert [entry["acl"]["owner"] for entry in api[0]] == ["admin"]
+
+
 def test_duplicate_names_require_owner(api):
     """Verify ambiguous resources cannot be changed without an owner selector."""
 
@@ -280,6 +372,8 @@ def test_invalid_arguments_do_not_connect(api, args):
         {"name": "report"},
         create(app_context="*"),
         create(alert_condition={"alert_type": "custom"}),
+        create(schedule={"is_scheduled": True}),
+        create(schedule={"is_scheduled": True, "cron_schedule": "  "}),
         create(alert_actions=[{"type": "webhook"}]),
         create(alert_actions=[{"type": "email", "to": ["a"]}, {"type": "email", "to": ["b"]}]),
     ],
@@ -305,7 +399,7 @@ def test_native_boolean_and_role_normalization():
     assert config["disabled"] is False
     assert config["schedule"]["is_scheduled"] is True
     assert config["permissions"]["read_roles"] == ["a", "b"]
-    assert validate({"throttle": {"enabled": True}})
+    assert validate({"throttle": {"enabled": True}}, {})
 
 
 def test_acl_failure_reports_partial_write_and_masks_secret(api, monkeypatch):
@@ -348,16 +442,34 @@ def test_replacement_preserves_unknown_fields_and_resets_email(api):
     assert email["subject"] == "Splunk Alert: $name$"
 
 
-def test_incomplete_page_fails(api, monkeypatch):
-    """Verify incomplete listings cannot produce a successful empty result."""
+@pytest.mark.parametrize("args", [{"name": ""}, {"name_pattern": ""}, {"name_pattern": " "}])
+def test_empty_info_filters_fail_before_requests(api, args):
+    """Reject empty selectors before they can trigger an unrestricted query."""
 
-    monkeypatch.setattr(
-        main.SplunkRequest,
-        "get_by_path",
-        lambda *args, **kwargs: {"entry": [], "paging": {"total": 1}},
-    )
-    with pytest.raises(AnsibleActionFail):
+    assert run(args, info)["failed"]
+    assert not api[1]
+
+
+@pytest.mark.parametrize(
+    "status, response, message",
+    [
+        (200, {"entry": [], "paging": {"total": 1}}, "incomplete"),
+        (200, {"entry": [], "paging": {"total": "invalid"}}, "valid saved search listing"),
+        (200, {"unexpected": "private-value"}, "valid saved search listing"),
+        (200, {"entry": [None]}, "valid saved search listing"),
+        (200, {"entry": [{"content": {}}]}, "valid saved search listing"),
+        (200, {"entry": [{"name": 42, "content": {}}]}, "valid saved search listing"),
+        (200, {"entry": [{"name": " ", "content": {}}]}, "valid saved search listing"),
+        (403, {"reason": "private-value"}, "HTTP 403"),
+    ],
+)
+def test_listing_failures_preserve_safe_details(api, status, response, message):
+    """Keep the status or listing error and discard untrusted response details."""
+
+    info.Connection(None).send_request.side_effect = lambda *a, **kw: (status, response)
+    with pytest.raises(AnsibleActionFail, match=message) as error:
         run({}, info)
+    assert "private-value" not in str(error.value)
 
 
 def test_list_order_does_not_cause_repeated_updates(api):

@@ -3,11 +3,15 @@
 
 """Read saved searches through the collection HTTPAPI connection."""
 
+import re
+
 from ansible.errors import AnsibleActionFail
 from ansible.module_utils.connection import Connection
 from ansible.plugins.action import ActionBase
 
 from ansible_collections.splunk.es.plugins.module_utils.saved_search import (
+    INCOMPLETE_LISTING,
+    INVALID_LISTING,
     clean,
     list_searches,
     normalize,
@@ -23,9 +27,17 @@ class ActionModule(ActionBase):
     def fail_json(self, msg):
         """Raise an action failure without exposing an arbitrary API response."""
 
-        raise AnsibleActionFail(
-            "The saved search query failed. Check connection access and API availability."
-        )
+        if msg in (INVALID_LISTING, INCOMPLETE_LISTING):
+            raise AnsibleActionFail(msg)
+
+        status = re.match(r"Splunk httpapi returned error ([0-9]{3}) with message ", msg)
+        if status:
+            raise AnsibleActionFail(f"The saved search query failed with HTTP {status[1]}.")
+
+        if msg.startswith("certificate "):
+            raise AnsibleActionFail("The saved search query failed. Check the TLS certificate.")
+
+        raise AnsibleActionFail("The saved search query failed. Check the Splunk connection.")
 
     def run(self, tmp=None, task_vars=None):
         """Validate filters, read all pages, and return masked normalized resources."""
@@ -39,6 +51,11 @@ class ActionModule(ActionBase):
         if "name" in args and "name_pattern" in args:
             result.update(failed=True, msg="name and name_pattern are mutually exclusive.")
             return result
+
+        for field in ("name", "name_pattern"):
+            if field in args and not args[field].strip():
+                result.update(failed=True, msg=f"Use a nonempty {field}.")
+                return result
 
         request = SplunkRequest(self, Connection(self._connection.socket_path))
         entries = list_searches(request, args)

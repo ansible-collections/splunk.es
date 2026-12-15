@@ -1,0 +1,11 @@
+[itsi]
+10.46.29.178
+
+[itsi:vars]
+ansible_connection=httpapi
+ansible_network_os=splunk.itsi.itsi_api_client
+ansible_user=admin
+ansible_httpapi_pass=spl2026@Sec
+ansible_httpapi_port=8089
+ansible_httpapi_use_ssl=yes
+ansible_httpapi_validate_certs=False

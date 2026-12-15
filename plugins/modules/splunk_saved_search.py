@@ -44,7 +44,8 @@ options:
     suboptions:
       cron_schedule:
         description:
-        - The cron expression used by the Splunk scheduler.
+        - Supply a nonempty cron expression when you enable scheduling.
+        - With C(merged), you can use the existing expression.
         type: str
       is_scheduled:
         description:
@@ -117,6 +118,11 @@ options:
   track:
     description:
     - Whether Splunk records triggered alerts.
+    - If you omit this option, Splunk uses its default on creation. Updates and replacements
+      preserve the existing setting.
+    - Splunk defaults to C(auto), which uses the tracking settings of the alert actions.
+    - An explicit value requires read access to C(configs/conf-savedsearches) for the search.
+      The saved search endpoint can report C(false) for both C(auto) and disabled tracking.
     type: bool
   throttle:
     description:
@@ -169,7 +175,7 @@ options:
     - Use C(merged) to change supplied settings.
     - Use C(replaced) to reset omitted supported settings and disable omitted actions.
     - Custom action parameters merge in both states. Omitted custom parameters remain unchanged.
-    - Permissions remain unchanged unless supplied.
+    - Permissions and alert tracking remain unchanged unless supplied.
     - Use C(deleted) to remove the search.
     type: str
     choices:

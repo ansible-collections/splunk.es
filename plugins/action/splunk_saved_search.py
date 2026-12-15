@@ -10,6 +10,7 @@ from ansible.plugins.action import ActionBase
 
 from ansible_collections.splunk.es.plugins.module_utils.saved_search import (
     DEFAULTS,
+    TRACK_FIELD,
     action_name,
     action_payload,
     canonical_path,
@@ -22,7 +23,9 @@ from ansible_collections.splunk.es.plugins.module_utils.saved_search import (
     redact,
     resource_path,
     secrets,
+    stored_tracking,
     validate,
+    validate_actions,
 )
 from ansible_collections.splunk.es.plugins.module_utils.splunk import (
     FORM_CONTENT_TYPE,
@@ -85,6 +88,10 @@ class ActionModule(ActionBase):
         }
         base = DEFAULTS if args["state"] == "replaced" else (before or DEFAULTS)
         desired = merge(base, updates)
+
+        if before and "track" in before:
+            desired.setdefault("track", before["track"])
+
         desired["permissions"] = merge(
             (before or {}).get("permissions", {}), args.get("permissions", {})
         )
@@ -95,11 +102,11 @@ class ActionModule(ActionBase):
         )
         return desired
 
-    @staticmethod
-    def _payload(before, desired):
+    def _payload(self, request, before, desired):
         """Return changed native settings and the complete enabled action set.
 
         Args:
+            request: The HTTPAPI request helper for explicit tracking settings.
             before: The current normalized configuration, or None.
             desired: The effective configuration after state handling.
 
@@ -108,9 +115,15 @@ class ActionModule(ActionBase):
             explicit zero flags and leave the enabled action list."""
 
         previous = flatten(before or {})
-        payload = {
-            key: value for key, value in flatten(desired).items() if previous.get(key) != value
-        }
+        fields = flatten(desired)
+
+        if "track" not in self._task.args:
+            fields.pop(TRACK_FIELD, None)
+        elif before:
+            previous[TRACK_FIELD] = stored_tracking(request, before)
+
+        payload = {key: value for key, value in fields.items() if previous.get(key) != value}
+
         old_actions = action_payload((before or {}).get("alert_actions", []))
         new_actions = action_payload(desired["alert_actions"])
         for action in (before or {}).get("alert_actions", []):
@@ -194,7 +207,11 @@ class ActionModule(ActionBase):
             self._apply_permissions(request, path, owner, desired)
 
         after = self._select(request, desired["permissions"].get("owner", owner))
-        if after is None or self._payload(after, desired) or self._acl_changes(after, desired):
+        if (
+            after is None
+            or self._payload(request, after, desired)
+            or self._acl_changes(after, desired)
+        ):
             self.fail_json(msg="Splunk did not apply the requested saved search configuration.")
         return after
 
@@ -230,24 +247,26 @@ class ActionModule(ActionBase):
 
         owner = args.get("lookup_owner")
         before = self._select(request, owner)
+        if args["state"] == "deleted":
+            return self._delete(request, before)
+
+        # A previous run may have transferred the search to the requested owner.
         desired_owner = args.get("permissions", {}).get("owner")
         if before is None and owner and desired_owner and owner != desired_owner:
             before = self._select(request, desired_owner)
 
-        if args["state"] == "deleted":
-            return self._delete(request, before)
-
         self._validate_required(before, args)
 
-        # Validate submitted action names before merging can remove duplicates.
-        error = validate({"alert_actions": args.get("alert_actions", [])}, require_values=False)
+        error = validate_actions(args.get("alert_actions", []))
         if error:
             self.fail_json(msg=error)
+
         desired = self._desired(before, args)
-        error = validate(desired)
+        error = validate(desired, args)
         if error:
             self.fail_json(msg=error)
-        payload = self._payload(before, desired)
+
+        payload = self._payload(request, before, desired)
         acl_changes = self._acl_changes(before, desired)
         changed = before is None or bool(payload or acl_changes)
         if changed and not self._task.check_mode:

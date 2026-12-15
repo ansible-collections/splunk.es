@@ -143,7 +143,7 @@ Parameters
 
         <div class="ansible-option-cell">
 
-      The exact saved search name. Mutually exclusive with :literal:`name\_pattern`.
+      The exact saved search name. Supply a nonempty value. Mutually exclusive with :literal:`name\_pattern`.
 
 
       .. raw:: html
@@ -177,7 +177,7 @@ Parameters
 
         <div class="ansible-option-cell">
 
-      A case\-sensitive shell wildcard pattern for saved search names.
+      A nonempty, case\-sensitive shell wildcard pattern for saved search names.
 
 
       .. raw:: html
@@ -289,7 +289,7 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      The matching saved searches, including configuration, permissions, disabled state, and next scheduled time. Sensitive action values are masked.
+      The matching saved searches, including configuration, permissions, disabled state, and next scheduled time. Sensitive action values are masked. The :literal:`track` field shows the boolean that Splunk returns. Splunk can return :literal:`false` for both automatic and disabled tracking.
 
 
       .. rst-class:: ansible-option-line
