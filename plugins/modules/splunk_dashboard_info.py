@@ -7,6 +7,7 @@ module: splunk_dashboard_info
 short_description: Read Splunk dashboards, definitions, and permissions
 description:
   - Read all accessible dashboards that match every supplied filter through the Splunk HTTPAPI connection.
+  - The module skips each unreadable dashboard definition and issues a warning. This also applies to exact ID queries.
   - Include legacy dashboards for inspection. M(splunk.es.splunk_dashboard) manages SimpleXML and Dashboard Studio dashboards.
 version_added: "6.1.0"
 options:
@@ -61,7 +62,10 @@ changed:
   type: bool
   returned: always
 dashboards:
-  description: Matching dashboards. An empty list indicates no matches.
+  description:
+    - The module sorts readable dashboards by app, owner, and dashboard ID.
+    - An empty list means that no dashboards matched or that the module could not read any matching definitions.
+    - Check the warnings for skipped dashboards.
   type: list
   elements: dict
   returned: success

@@ -204,7 +204,10 @@ def test_studio_create_and_read_special_characters(api):
 @pytest.mark.parametrize(
     "entries,message",
     [
-        ([view(app="other")], "another app"),
+        (
+            [view(app="other")],
+            "Dashboard 'example' belongs to app 'other'. The requested app is 'search'",
+        ),
         ([view(dashboard=False)], "not a dashboard"),
         ([view("<view/>")], "read-only"),
         ([view(), view(owner="second")], "owner"),
@@ -336,8 +339,99 @@ def test_detect_unapplied_settings_after_write(api):
     assert "did not retain" in result["msg"]
 
 
-def test_reject_invalid_studio_response(api):
-    api.return_value = listing(view('<dashboard version="2"/>'))
+@pytest.mark.parametrize(
+    "verification,reason",
+    [
+        ((403, "Access denied"), "Access denied"),
+        (listing(view()), "did not delete"),
+        (listing(view("<dashboard>")), "Invalid dashboard XML"),
+    ],
+)
+def test_report_failed_verification_after_delete(api, verification, reason):
+    api.side_effect = [listing(view()), SAVED, verification]
 
-    with pytest.raises(AnsibleActionFail, match="no definition"):
-        run(info, name="example")
+    result = run(name="example", state="absent")
+
+    assert result["failed"]
+    assert result["changed"]
+    assert reason in result["msg"]
+    assert [call.args[0] for call in api.call_args_list] == ["GET", "DELETE", "GET"]
+
+
+def test_failed_delete_stops_before_verification(api):
+    api.side_effect = [listing(view()), (403, "Access denied")]
+
+    with pytest.raises(AnsibleActionFail, match="Access denied"):
+        run(name="example", state="absent")
+
+    assert api.call_count == 2
+
+
+@pytest.mark.parametrize(
+    "xml,reason",
+    [
+        ("<dashboard>", "Invalid dashboard XML"),
+        ("<!DOCTYPE dashboard><dashboard/>", "document type"),
+        ('<dashboard version="2"/>', "no definition"),
+        ('<dashboard version="2"><definition/></dashboard>', "Invalid Studio JSON"),
+        (STUDIO.replace('{"layout": {}, "title": "Test"}', "{"), "Invalid Studio JSON"),
+        (STUDIO.replace('"layout": {}', '"layout": {"width": NaN}'), "Invalid Studio JSON"),
+        (None, "did not return a dashboard definition"),
+        (" ", "did not return a dashboard definition"),
+    ],
+)
+def test_unreadable_definition_warns_on_exact_query_and_blocks_writes(api, xml, reason):
+    api.return_value = listing(view(xml))
+
+    result = run(info, name="example")
+
+    assert not result["changed"]
+    assert not result.get("failed")
+    assert result["dashboards"] == []
+    assert len(result["warnings"]) == 1
+    assert reason in result["warnings"][0]
+
+    with pytest.raises(AnsibleActionFail, match=reason):
+        run(name="example", state="absent")
+
+    assert all(call.args[0] == "GET" for call in api.call_args_list)
+
+
+def test_info_skips_only_unreadable_matches(api):
+    missing = view(owner="analyst")
+    del missing["content"]["eai:data"]
+    api.return_value = listing(missing, view("<view/>"), view(None, app="other"))
+
+    result = run(info, app_context="search", check=True)
+
+    assert not result["changed"]
+    assert result["dashboards"] == [describe(view("<view/>"))]
+    assert result["warnings"] == [
+        "Skipped dashboard 'example' in app 'search' for owner 'analyst'. "
+        "Splunk did not return a dashboard definition."
+    ]
+
+
+def test_info_distinguishes_unreadable_matches_from_no_matches(api):
+    api.return_value = listing(view(None), view("<form>", owner="analyst"))
+
+    result = run(info)
+    assert result["dashboards"] == []
+    assert len(result["warnings"]) == 2
+    assert not result.get("failed")
+
+    result = run(info, name_pattern="other*")
+    assert result["dashboards"] == []
+    assert not result.get("warnings")
+
+
+def test_info_sorts_by_app_owner_and_name(api):
+    entries = [
+        dict(view(app="first"), name="a"),
+        dict(view(app="first"), name="b"),
+        view(app="first", owner="second"),
+        view(app="second"),
+    ]
+    api.return_value = listing(*reversed(entries))
+
+    assert run(info)["dashboards"] == [describe(entry) for entry in entries]

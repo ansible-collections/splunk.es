@@ -47,6 +47,7 @@ Synopsis
 .. Description
 
 - Read all accessible dashboards that match every supplied filter through the Splunk HTTPAPI connection.
+- The module skips each unreadable dashboard definition and issues a warning. This also applies to exact ID queries.
 - Include legacy dashboards for inspection. :ref:`splunk.es.splunk\_dashboard <ansible_collections.splunk.es.splunk_dashboard_module>` manages SimpleXML and Dashboard Studio dashboards.
 
 .. note::
@@ -428,7 +429,11 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      Matching dashboards. An empty list indicates no matches.
+      The module sorts readable dashboards by app, owner, and dashboard ID.
+
+      An empty list means that no dashboards matched or that the module could not read any matching definitions.
+
+      Check the warnings for skipped dashboards.
 
 
       .. rst-class:: ansible-option-line

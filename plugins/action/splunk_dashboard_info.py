@@ -41,8 +41,20 @@ class ActionModule(ActionBase):
 
         try:
             entries = read_views(request, self._task.args)
-            result["dashboards"] = [describe(entry) for entry in entries]
         except ValueError as error:
             raise AnsibleActionFail(str(error)) from error
 
+        dashboards = []
+        for entry in entries:
+            try:
+                dashboards.append(describe(entry))
+            except ValueError as error:
+                acl = entry["acl"]
+                result.setdefault("warnings", []).append(
+                    f"Skipped dashboard '{entry['name']}' in app '{acl['app']}' "
+                    f"for owner '{acl['owner']}'. {error}"
+                )
+
+        dashboards.sort(key=lambda item: (item["app_context"], item["owner"], item["name"]))
+        result["dashboards"] = dashboards
         return result

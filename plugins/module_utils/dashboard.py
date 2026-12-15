@@ -47,7 +47,10 @@ def _matches_view(entry: dict, filters: dict, manage: bool) -> bool:
 
     if filters.get("app_context") and acl["app"] != filters["app_context"]:
         if manage:
-            raise ValueError("The dashboard belongs to another app.")
+            raise ValueError(
+                f"Dashboard '{entry['name']}' belongs to app '{acl['app']}'. "
+                f"The requested app is '{filters['app_context']}'."
+            )
         return False
 
     if filters.get("owner") and acl["owner"] != filters["owner"]:
@@ -141,7 +144,9 @@ def _read_definition(xml: str) -> tuple[str, str]:
         if node is None:
             raise ValueError("The Studio dashboard has no definition.")
 
-        return "dashboard_studio", _element_text(node)
+        definition = _element_text(node)
+        _studio_json(definition)
+        return "dashboard_studio", definition
 
     if root.tagName in ("dashboard", "form"):
         return "simplexml", xml
@@ -159,7 +164,11 @@ def describe(entry: dict) -> dict:
     content = entry["content"]
     acl = entry["acl"]
     roles = acl.get("perms") or {}
-    kind, definition = _read_definition(content["eai:data"])
+    xml = content.get("eai:data")
+    if not isinstance(xml, str) or not xml.strip():
+        raise ValueError("Splunk did not return a dashboard definition.")
+
+    kind, definition = _read_definition(xml)
 
     return {
         "name": entry["name"],
@@ -202,12 +211,18 @@ def _render_simplexml(source: str, label: Optional[str], fallback_label: str) ->
     return fields, source
 
 
+def _reject_json_constant(value: str) -> None:
+    """Reject NaN and infinities that the Python JSON decoder accepts by default."""
+
+    raise ValueError(f"JSON does not permit {value}.")
+
+
 def _studio_json(source: Any) -> dict:
     """Validate Studio JSON and copy the object before changing its title."""
 
     if isinstance(source, str):
         try:
-            source = json.loads(source)
+            source = json.loads(source, parse_constant=_reject_json_constant)
         except ValueError as error:
             raise ValueError(f"Invalid Studio JSON: {error}") from error
 

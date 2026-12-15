@@ -199,10 +199,13 @@ class ActionModule(ActionBase):
 
         if before and not self._task.check_mode:
             request.delete_by_path(self._path(request, before))
-            remaining, _xml = self._select(request, params)
 
-            if remaining:
-                raise ValueError("Splunk did not delete the dashboard.")
+            try:
+                remaining, _xml = self._select(request, params)
+                if remaining:
+                    raise ValueError("Splunk did not delete the dashboard.")
+            except (AnsibleActionFail, ValueError) as error:
+                return {"failed": True, "changed": True, "msg": str(error)}
 
         return {"changed": bool(before), "dashboard": {"before": before, "after": None}}
 

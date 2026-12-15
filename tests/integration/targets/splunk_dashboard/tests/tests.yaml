@@ -95,7 +95,7 @@
           - xml_created.dashboard.after.permissions.sharing == 'user'
           - studio_created.dashboard.after.dashboard_type == 'dashboard_studio'
           - not dashboard_query.changed
-          - dashboard_query.dashboards | map(attribute='name') | sort == [studio_name, xml_name] | sort
+          - dashboard_query.dashboards | map(attribute='name') | list == [studio_name, xml_name]
 
     - name: Update one panel query
       splunk.es.splunk_dashboard: &update_xml
