@@ -100,7 +100,7 @@ def api(monkeypatch):
     return records, calls, connection
 
 
-def run(args=None, info=False, check=False):
+def build_action(args=None, info=False, check=False):
     """Build an action using the Ansible objects used by existing tests."""
     module = information if info else management
     task = MagicMock(Task)
@@ -108,7 +108,7 @@ def run(args=None, info=False, check=False):
     task.action = "splunk.es." + module.__name__.rsplit(".", 1)[-1]
     task.check_mode = check
     task.async_val = False
-    action = module.ActionModule(
+    return module.ActionModule(
         task=task,
         connection=MagicMock(),
         play_context=MagicMock(),
@@ -116,7 +116,11 @@ def run(args=None, info=False, check=False):
         templar=Templar(loader={}),
         shared_loader_obj=None,
     )
-    return action.run(task_vars={})
+
+
+def run(args=None, info=False, check=False):
+    """Run the action with the supplied task arguments."""
+    return build_action(args, info, check).run(task_vars={})
 
 
 def test_lifecycle_and_secret_protection(api):
@@ -199,15 +203,18 @@ def test_explicit_empty_and_false_values(api, field, value):
 
 
 def test_info_filters_pagination_and_secret_opt_in(api):
-    for number in range(105):
+    for number in reversed(range(105)):
         api[0]["token-%s" % number] = {"token": SECRET, "disabled": "1"}
 
     result = run(info=True, check=True)
-    assert len(result["tokens"]) == 105
+    assert [item["name"] for item in result["tokens"]] == sorted(api[0])
     assert not result["changed"]
     assert SECRET not in str(result)
     assert run({"disabled": False}, info=True)["tokens"] == []
-    exposed = run({"name": "token-1", "include_token": True}, info=True)
+    action = build_action({"name": "token-1", "include_token": True}, info=True)
+    exposed = action.run(task_vars={})
+    assert action._task.no_log is True
+    assert action._play_context.no_log is True
     assert exposed["tokens"][0]["token"] == SECRET
     assert exposed["_ansible_no_log"] is True
 
@@ -258,6 +265,9 @@ def test_missing_endpoint_is_not_missing_token(api):
         {},
         {"entry": {}},
         {"entry": [None]},
+        {"entry": [{"name": "http://test", "content": []}]},
+        {"entry": [{"name": "http://test", "content": {"indexes": [123]}}]},
+        {"entry": [{"name": "http://test", "content": {"token": 123}}]},
         {"entry": [{"name": "http://test", "content": {"disabled": "invalid"}}]},
     ],
 )
@@ -292,7 +302,6 @@ def test_unapplied_update_is_detected(api):
     "args",
     [
         {"name": "test", "state": "gathered"},
-        {"name": "test", "token": SECRET},
         {"name": "test", "use_ack": "invalid"},
     ],
 )
@@ -390,3 +399,81 @@ def test_token_disappears_after_update(api, settings, message):
 
     with pytest.raises(AnsibleActionFail, match=message):
         run({"name": "test", "description": "updated", **settings})
+
+
+@pytest.mark.parametrize("info", [False, True])
+def test_supplied_secret_is_rejected_without_disclosure(api, info):
+    """Reject caller-supplied tokens before contacting Splunk."""
+    result = run({"name": "test", "token": SECRET}, info=info)
+    assert result["failed"]
+    assert SECRET not in str(result)
+    api[2].send_request.assert_not_called()
+
+
+@pytest.mark.parametrize("field", ["api_namespace", "api_user", "api_app"])
+@pytest.mark.parametrize("value", ["", "-", "*"])
+@pytest.mark.parametrize("info", [False, True])
+def test_invalid_api_context(api, field, value, info):
+    """Reject empty or wildcard API path segments before any request."""
+    with pytest.raises(AnsibleActionFail, match="specific nonempty API"):
+        run({"name": "test", field: value}, info=info)
+
+    api[2].send_request.assert_not_called()
+
+
+@pytest.mark.parametrize("info", [False, True])
+def test_custom_api_context(api, info):
+    """Encode each API context component as a single path segment."""
+    api[0]["test"] = {"token": SECRET}
+    args = {"name": "test", "api_namespace": "customNS", "api_user": "team A", "api_app": "a/b"}
+    assert not run(args, info=info)["changed"]
+    assert urlsplit(api[1][0][1]).path == "/customNS/team%20A/a%2Fb/data/inputs/http/test"
+
+
+@pytest.mark.parametrize("info", [False, True])
+@pytest.mark.parametrize(
+    "names,message",
+    [
+        (["http://other"], "different HEC token"),
+        (["http"], "different HEC token"),
+        (["http://test", "http://other"], "multiple HEC tokens"),
+    ],
+)
+def test_unexpected_named_response(api, info, names, message):
+    """Reject ambiguous or unrelated entries without exposing secrets or writing."""
+    entries = [{"name": name, "content": {"token": SECRET}} for name in names]
+    api[2].send_request.side_effect = [(200, {"entry": entries})]
+
+    with pytest.raises(AnsibleActionFail, match=message) as error:
+        run({"name": "test"}, info=info)
+
+    assert SECRET not in str(error.value)
+    assert [call.args[0] for call in api[2].send_request.call_args_list] == ["GET"]
+
+
+@pytest.mark.parametrize("include_token", [False, True])
+def test_filtered_tokens_have_stable_order(api, include_token):
+    """Keep the same case-sensitive order with and without secret retrieval."""
+    for name in ("zulu", "skip", "Alpha", "Zulu", "alpha"):
+        api[0][name] = {"token": SECRET, "disabled": name != "skip"}
+
+    result = run({"disabled": True, "include_token": include_token}, info=True)
+    assert [item["name"] for item in result["tokens"]] == ["Alpha", "Zulu", "alpha", "zulu"]
+    expected_token = SECRET if include_token else REDACTED
+    assert all(item["token"] == expected_token for item in result["tokens"])
+
+
+@pytest.mark.parametrize("check", [False, True])
+def test_allowed_indexes_without_current_index(api, check):
+    """Require a default index only when an update changes the allowed indexes."""
+    api[0]["test"] = {"indexes": ["main"], "token": SECRET}
+    args = {"name": "test", "allowed_indexes": ["main"]}
+    assert not run(args, check=check)["changed"]
+
+    with pytest.raises(AnsibleActionFail, match="default index required"):
+        run({**args, "allowed_indexes": ["other"]}, check=check)
+
+    assert all(call[0] == "GET" for call in api[1])
+    result = run({**args, "index": "other", "allowed_indexes": ["other"]}, check=check)
+    assert result["changed"]
+    assert result["hec_token"]["after"]["index"] == "other"

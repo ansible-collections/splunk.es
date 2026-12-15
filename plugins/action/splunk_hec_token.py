@@ -102,18 +102,18 @@ class ActionModule(ActionBase):
         changes = desired if before is None else token_changes(before, desired)
         after = {**(before or {}), **desired}
 
+        # Splunk requires the default index when the allowed indexes change.
+        if before is not None and "allowed_indexes" in changes:
+            if "index" not in after:
+                self.fail_json("Splunk did not return the default index required for this update.")
+
+            changes["index"] = after["index"]
+
         if not changes or self._task.check_mode:
             return after, bool(changes)
 
         path = base if before is None else token_path(base, desired["name"])
         payload = api_payload(changes)
-
-        if before is not None and "allowed_indexes" in changes:
-            # Native HEC updates require the default index with the allowed indexes.
-            if "index" not in after:
-                self.fail_json("Splunk did not return the default index required for this update.")
-
-            payload["index"] = after["index"]
 
         if payload:
             request.write(path, payload)

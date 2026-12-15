@@ -24,6 +24,10 @@ class HecError(Exception):
     """Report a native HEC failure for conversion by the action plugin."""
 
 
+class HecNotFound(HecError):
+    """Identify HTTP 404 responses without inspecting response messages."""
+
+
 FIELDS = (
     "description",
     "index",
@@ -215,10 +219,6 @@ class HecRequest(SplunkRequest):
     def write(self, path, settings):
         """Send a native POST request with an explicit form content type."""
         return self.create_update(path, data=settings, content_type=FORM_CONTENT_TYPE)
-
-
-class HecNotFound(HecError):
-    """Identify HTTP 404 responses without inspecting response messages."""
 
 
 def _entries(response):

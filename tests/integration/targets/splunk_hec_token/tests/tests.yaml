@@ -4,6 +4,13 @@
     hec_test_name: "ansible_hec_{{ 999999999 | random }}"
     hec_other_name: "ansible_hec_other_{{ 999999999 | random }}"
 
+- name: Check that both test names are available before setup and cleanup
+  splunk.es.splunk_hec_token_info:
+    name: "{{ item }}"
+  loop: ["{{ hec_test_name }}", "{{ hec_other_name }}"]
+  register: hec_name_check
+  failed_when: hec_name_check.tokens | length > 0
+
 - name: Test HEC token configuration
   block:
     - name: Create an unrelated token
@@ -124,7 +131,11 @@
           - hec_filtered.tokens | length == 1
           - hec_filtered.tokens[0].token == 'VALUE_SPECIFIED_IN_NO_LOG_PARAMETER'
           - not hec_all.changed
-          - hec_other_name in (hec_all.tokens | map(attribute='name') | list)
+          - hec_other_name in hec_names
+          - hec_test_name in hec_names
+          - hec_names == (hec_names | sort(case_sensitive=true))
+      vars:
+        hec_names: "{{ hec_all.tokens | map(attribute='name') | list }}"
 
     - name: Clear an explicit string and index list
       splunk.es.splunk_hec_token:
@@ -152,6 +163,8 @@
     - name: Verify token preservation
       ansible.builtin.assert:
         that:
+          - hec_initial_secret.tokens[0].token | length > 0
+          - hec_initial_secret.tokens[0].token != 'VALUE_SPECIFIED_IN_NO_LOG_PARAMETER'
           - hec_initial_secret.tokens[0].token == hec_final_secret.tokens[0].token
       no_log: true
 

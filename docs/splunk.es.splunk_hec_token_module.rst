@@ -50,7 +50,8 @@ Synopsis
 - HEC tokens authorize applications to send events to a shared HTTP receiver.
 - This module manages token configuration. It does not configure the shared HEC listener or send events.
 - Use the httpapi connection with management credentials. HEC tokens do not replace management credentials.
-- Splunk generates token values. This module does not rotate token values or use the Cloud ACS API.
+- Splunk generates token values. This module cannot import or rotate token values.
+- This module does not use the Cloud ACS API.
 - Use :ref:`splunk.es.splunk\_hec\_token\_info <ansible_collections.splunk.es.splunk_hec_token_info_module>` to query token configuration.
 
 .. note::

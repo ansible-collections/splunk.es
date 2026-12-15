@@ -81,7 +81,9 @@ EXAMPLES = """
 
 RETURN = """
 tokens:
-  description: Matching tokens. Unavailable fields are omitted. A missing name returns an empty list.
+  description:
+    - The module sorts matching tokens by bare name in ascending, case-sensitive order.
+    - The module omits unavailable fields. A missing name returns an empty list.
   returned: success
   type: list
   elements: dict

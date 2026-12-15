@@ -66,6 +66,8 @@ class ActionModule(ActionBase):
         if args.get("disabled") is not None:
             tokens = [token for token in tokens if token.get("disabled") == args["disabled"]]
 
+        tokens.sort(key=lambda token: token["name"])
+
         if args["include_token"]:
             self._task.no_log = True
             self._play_context.no_log = True

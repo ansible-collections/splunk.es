@@ -467,7 +467,9 @@ Common return values are documented :ref:`here <common_return_values>`, the foll
 
         <div class="ansible-option-cell">
 
-      Matching tokens. Unavailable fields are omitted. A missing name returns an empty list.
+      The module sorts matching tokens by bare name in ascending, case\-sensitive order.
+
+      The module omits unavailable fields. A missing name returns an empty list.
 
 
       .. rst-class:: ansible-option-line
