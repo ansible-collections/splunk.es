@@ -124,7 +124,7 @@ def main():
         except (ValueError, OSError, SystemMessage) as exc:
             errors.append(f"{path.relative_to(ROOT)} - {exc}")
 
-    for path, (_, links) in pages.items():
+    for path, (_ids, links) in pages.items():
         for link in links:
             url = urlsplit(link)
             if url.scheme or url.netloc:
