@@ -271,7 +271,7 @@ def test_missing_es_version(splunk_request, entry):
         splunk_request.get_es_version()
 
 
-@pytest.mark.parametrize("version", [None, 8, "8", "8.x", "", "8.3.bad"])
+@pytest.mark.parametrize("version", [None, 8, "8", "8.x", "", "8.3.bad", "8.\u0663"])
 def test_invalid_es_version(splunk_request, version):
     splunk_request.get_by_path.return_value = {"entry": [{"content": {"version": version}}]}
     with pytest.raises(AnsibleActionFail, match="Enterprise Security version"):

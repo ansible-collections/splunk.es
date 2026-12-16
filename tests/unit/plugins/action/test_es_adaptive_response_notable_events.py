@@ -815,7 +815,8 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
             "drilldown_search": "test_drill",
         }
         check = self._run("merged", config, check=True)
-        assert check["changed"] and not writes
+        assert check["changed"]
+        assert not writes
         result = self._run("merged", config)
         assert result["changed"]
         after = result["adaptive_response_notable_events"]["after"]
@@ -1037,7 +1038,8 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         config = {"correlation_search_name": "Ansible Test", "severity": "low"}
 
         check = self._run("merged", config, check=True)
-        assert check["changed"] and not writes
+        assert check["changed"]
+        assert not writes
         result = self._run("merged", config)
         assert check == result
         after = result["adaptive_response_notable_events"]["after"][0]
@@ -1064,7 +1066,8 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         check = self._run("merged", configs, check=True)
         assert not writes
         result = self._run("merged", configs)
-        assert result["changed"] and check["changed"]
+        assert result["changed"]
+        assert check["changed"]
         for run in (check, result):
             after = run["adaptive_response_notable_events"]["after"]
             assert [item["drilldown_name"] for item in after] == ["First", "Second"]
@@ -1083,7 +1086,8 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
             content[key] = '[{"name":"Old","search":"old"}]'
         config = {"correlation_search_name": "Ansible Test"}
         check = self._run("replaced", config, check=True)
-        assert check["changed"] and not writes
+        assert check["changed"]
+        assert not writes
         result = self._run("replaced", config)
         assert result["changed"]
         assert len(writes) == 1
@@ -1163,7 +1167,8 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         monkeypatch.setattr(SplunkRequest, "create_update", write)
         config = [{"correlation_search_name": name} for name in order]
         check = self._run("replaced", config, check=True)
-        assert check["changed"] and not writes
+        assert check["changed"]
+        assert not writes
         reads.clear()
         es_version.reset_mock()
         result = self._run("replaced", config)

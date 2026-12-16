@@ -42,12 +42,15 @@ from ansible_collections.splunk.es.plugins.module_utils.splunk import (
 from ansible_collections.splunk.es.plugins.module_utils.splunk_utils import (
     map_obj_to_params,
     map_params_to_obj,
+    set_defaults,
 )
 from ansible_collections.splunk.es.plugins.modules.splunk_adaptive_response_notable_events import (
     DOCUMENTATION,
 )
 
 
+LEGACY_DRILLDOWN_NAME = "action.notable.param.drilldown_name"
+LEGACY_DRILLDOWN_SEARCH = "action.notable.param.drilldown_search"
 DRILLDOWN_SEARCHES = "action.notable.param.drilldown_searches"
 DRILLDOWN_FIELDS = ("name", "search", "earliest_offset", "latest_offset")
 DRILLDOWN_OPTIONS = tuple(f"drilldown_{field}" for field in DRILLDOWN_FIELDS)
@@ -82,8 +85,8 @@ class ActionModule(ActionBase):
         self.key_transform = {
             "action.notable.param.default_owner": "default_owner",
             "action.notable.param.default_status": "default_status",
-            "action.notable.param.drilldown_name": "drilldown_name",
-            "action.notable.param.drilldown_search": "drilldown_search",
+            LEGACY_DRILLDOWN_NAME: "drilldown_name",
+            LEGACY_DRILLDOWN_SEARCH: "drilldown_search",
             "action.notable.param.drilldown_earliest_offset": "drilldown_earliest_offset",
             "action.notable.param.drilldown_latest_offset": "drilldown_latest_offset",
             "action.notable.param.extract_artifacts": "extract_artifacts",
@@ -167,46 +170,45 @@ class ActionModule(ActionBase):
             return False
         self._check_multiple(metadata, want["correlation_search_name"])
         if merging:
-            for key in DRILLDOWN_OPTIONS:
-                if key in have:
-                    want.setdefault(key, have[key])
-        if "drilldown_name" in want or "drilldown_search" in want:
-            _validate_drilldown(want.get("drilldown_name", ""), want.get("drilldown_search", ""))
-        else:
+            set_defaults(want, {key: have[key] for key in DRILLDOWN_OPTIONS if key in have})
+
+        if "drilldown_name" not in want and "drilldown_search" not in want:
             if _custom_offsets(want):
                 raise AnsibleActionFail("Custom drill-down offsets require a drill-down search.")
-            # Without a new search, a merge sends no offsets, even when it enables the action.
+            # A merge without a search sends no offsets, even when it enables the action.
             if self._task.args["state"] == "merged":
                 for key in DEFAULT_OFFSETS:
                     want.pop(key, None)
             return False
+
+        _validate_drilldown(want.get("drilldown_name", ""), want.get("drilldown_search", ""))
         if merging and not have.get("drilldown_search"):
-            for key, default in DEFAULT_OFFSETS.items():
-                want.setdefault(key, default)
+            set_defaults(want, DEFAULT_OFFSETS)
         return metadata.get("legacy_drilldown", False)
 
+    def _map_drilldowns(self, raw, res, metadata):
+        """Use the legacy fields only when Splunk has no modern search."""
+        searches = self._read_drilldowns(raw)
+        if not searches:
+            if res.get("drilldown_name") or res.get("drilldown_search"):
+                metadata["legacy_drilldown"] = True
+            return
+
+        for key in DRILLDOWN_OPTIONS:
+            res.pop(key, None)
+        if len(searches) > 1:
+            metadata["multiple_drilldowns"] = True
+            return
+
+        item = searches[0]
+        res.update({f"drilldown_{key}": item[key] for key in DRILLDOWN_FIELDS if key in item})
+
     def map_params_to_object(self, config):
-        res = {}
-        res["correlation_search_name"] = config["name"]
-
+        res = {"correlation_search_name": config["name"]}
         res.update(map_params_to_obj(config["content"], self.key_transform))
-
         metadata = {}
         if self._modern_drilldowns:
-            searches = self._read_drilldowns(config["content"].get(DRILLDOWN_SEARCHES))
-            if searches:
-                # Modern and legacy fields can describe different searches.
-                for key in DRILLDOWN_OPTIONS:
-                    res.pop(key, None)
-                if len(searches) == 1:
-                    item = searches[0]
-                    res.update(
-                        {f"drilldown_{key}": item[key] for key in DRILLDOWN_FIELDS if key in item}
-                    )
-                else:
-                    metadata["multiple_drilldowns"] = True
-            elif res.get("drilldown_name") or res.get("drilldown_search"):
-                metadata["legacy_drilldown"] = True
+            self._map_drilldowns(config["content"].get(DRILLDOWN_SEARCHES), res, metadata)
 
         if "extract_artifacts" in res:
             res["extract_artifacts"] = json.loads(res["extract_artifacts"])
@@ -325,8 +327,8 @@ class ActionModule(ActionBase):
         # Default time offsets alone do not indicate a configured drill-down.
         if self._modern_drilldowns is None and (
             content.get(DRILLDOWN_SEARCHES) not in (None, "", "[]")
-            or content.get("action.notable.param.drilldown_name")
-            or content.get("action.notable.param.drilldown_search")
+            or content.get(LEGACY_DRILLDOWN_NAME)
+            or content.get(LEGACY_DRILLDOWN_SEARCH)
         ):
             self._modern_drilldowns = conn_request.get_es_version() >= (8, 3)
         return self.map_params_to_object(entry)
@@ -336,8 +338,8 @@ class ActionModule(ActionBase):
         payload = {
             "action.notable.param.default_owner": "",
             "action.notable.param.default_status": "",
-            "action.notable.param.drilldown_name": "",
-            "action.notable.param.drilldown_search": "",
+            LEGACY_DRILLDOWN_NAME: "",
+            LEGACY_DRILLDOWN_SEARCH: "",
             **{f"action.notable.param.{key}": value for key, value in DEFAULT_OFFSETS.items()},
             "action.notable.param.extract_artifacts": "{}",
             "action.notable.param.investigation_profiles": "{}",
@@ -375,6 +377,53 @@ class ActionModule(ActionBase):
 
         return {"before": before, "after": [] if pending else None}, bool(pending)
 
+    @staticmethod
+    def _merge_options(have, want, original):
+        """Ignore defaults that argument validation added for omitted options."""
+        supplied = utils.remove_empties(original)
+        want = {key: value for key, value in want.items() if key in supplied}
+        if "extract_artifacts" in want:
+            want["extract_artifacts"] = {
+                **have.get("extract_artifacts", {}),
+                **want["extract_artifacts"],
+            }
+        return want
+
+    @staticmethod
+    def _different(have, want, replacing):
+        if not replacing:
+            return bool(utils.dict_diff(have, want))
+        # Splunk returns an empty object after it clears the artifact settings.
+        current = utils.remove_empties(have)
+        return bool(utils.dict_diff(current, want) or utils.dict_diff(want, current))
+
+    def _plan_update(self, have, metadata, validated, original, *, exists, replacing):
+        """Predict the result and prepare the request for one saved search."""
+        merging = exists and not replacing
+        want = utils.remove_empties(validated)
+        if merging:
+            want = self._merge_options(have, want, original)
+
+        migrate = False
+        if self._modern_drilldowns:
+            # Argument validation drops empty strings. An explicit blank is invalid.
+            for key in ("drilldown_name", "drilldown_search"):
+                if original.get(key) == "":
+                    want[key] = ""
+            migrate = self._prepare_drilldown(have, want, metadata, merging)
+
+        if exists and not migrate and not self._different(have, want, replacing):
+            return have, metadata, None
+
+        payload = self.map_objects_to_params(metadata, want.copy())
+        predicted = want if replacing else {**have, **want}
+        if replacing:
+            predicted.setdefault("extract_artifacts", {})
+        next_metadata = {**metadata, "actions": payload["actions"]}
+        if migrate or replacing:
+            next_metadata.pop("legacy_drilldown", None)
+        return predicted, next_metadata, payload
+
     def configure_module_api(self, conn_request, config, original_config):
         before = []
         after = []
@@ -390,46 +439,15 @@ class ActionModule(ActionBase):
             else:
                 have, metadata = self.search_for_resource_name(conn_request, name)
             exists = "notable" in _action_names(metadata)
-            merging = exists and not replacing
-            want = utils.remove_empties(validated)
-            if merging:
-                # Argument validation adds defaults for options the user omitted.
-                supplied = utils.remove_empties(original)
-                want = {key: value for key, value in want.items() if key in supplied}
-                if "extract_artifacts" in want:
-                    want["extract_artifacts"] = {
-                        **have.get("extract_artifacts", {}),
-                        **want["extract_artifacts"],
-                    }
-
-            migrate = False
-            if self._modern_drilldowns:
-                # Argument validation drops empty strings. An explicit blank is invalid.
-                for key in ("drilldown_name", "drilldown_search"):
-                    if original.get(key) == "":
-                        want[key] = ""
-                migrate = self._prepare_drilldown(have, want, metadata, merging)
-
             if exists:
                 before.append(have)
-                # Splunk returns an empty object after it clears the artifact settings.
-                current = utils.remove_empties(have) if replacing else have
-                different = utils.dict_diff(current, want)
-                if replacing:
-                    different = different or utils.dict_diff(want, current)
-                if not migrate and not different:
-                    after.append(have)
-                    continue
 
-            predicted = want if replacing else {**have, **want}
-            payload = self.map_objects_to_params(metadata, want.copy())
-            if replacing:
-                predicted.setdefault("extract_artifacts", {})
-            next_metadata = {**metadata, "actions": payload["actions"]}
-            if migrate or replacing:
-                next_metadata.pop("legacy_drilldown", None)
-            planned[name] = (predicted, next_metadata)
-            pending.append((len(after), name, payload))
+            predicted, next_metadata, payload = self._plan_update(
+                have, metadata, validated, original, exists=exists, replacing=replacing
+            )
+            if payload is not None:
+                planned[name] = (predicted, next_metadata)
+                pending.append((len(after), name, payload))
             after.append(predicted)
 
         # Validate every configuration before changing any saved search.
@@ -442,6 +460,18 @@ class ActionModule(ActionBase):
                 after[index] = self.map_params_to_object(response["entry"][0])[0]
 
         return {"before": before, "after": after if pending else None}, bool(pending)
+
+    def _gather_config(self, conn_request, config):
+        gathered = []
+        for item in config:
+            name = item["correlation_search_name"]
+            current, metadata = self.search_for_resource_name(conn_request, name)
+            if metadata.get("multiple_drilldowns"):
+                self._result.setdefault("warnings", []).append(
+                    f"'{name}' has multiple drill-down searches. The module omitted the drill-down fields."
+                )
+            gathered.append(current)
+        return gathered
 
     def run(self, tmp=None, task_vars=None):
         self._supports_check_mode = True
@@ -464,42 +494,28 @@ class ActionModule(ActionBase):
         )
 
         self._modern_drilldowns = None
-        if config and self._task.args["state"] in ("merged", "replaced"):
-            if any(
+        state = self._task.args["state"]
+        if state == "deleted":
+            result, changed = self.delete_module_api_config(conn_request, config)
+        elif state in ("merged", "replaced"):
+            if config and any(
                 raw.get("drilldown_name") is not None
                 or raw.get("drilldown_search") is not None
                 or _custom_offsets(item)
                 for raw, item in zip(original_config, config)
             ):
                 self._modern_drilldowns = conn_request.get_es_version() >= (8, 3)
-
-        if self._task.args["state"] == "gathered":
+            result, changed = self.configure_module_api(conn_request, config, original_config)
+        else:
             if config:
                 self._result["changed"] = False
-                self._result[self.module_name]["gathered"] = []
-                for item in config:
-                    name = item["correlation_search_name"]
-                    current, metadata = self.search_for_resource_name(conn_request, name)
-                    if metadata.get("multiple_drilldowns"):
-                        self._result.setdefault("warnings", []).append(
-                            f"'{name}' has multiple drill-down searches. The module omitted the drill-down fields."
-                        )
-                    self._result[self.module_name]["gathered"].append(current)
+                self._result[self.module_name]["gathered"] = self._gather_config(
+                    conn_request, config
+                )
+            return self._result
 
-        elif self._task.args["state"] == "merged" or self._task.args["state"] == "replaced":
-            (
-                self._result[self.module_name],
-                self._result["changed"],
-            ) = self.configure_module_api(conn_request, config, original_config)
-            if self._result[self.module_name]["after"] is None:
-                self._result[self.module_name].pop("after")
-
-        elif self._task.args["state"] == "deleted":
-            (
-                self._result[self.module_name],
-                self._result["changed"],
-            ) = self.delete_module_api_config(conn_request, config)
-            if self._result[self.module_name]["after"] is None:
-                self._result[self.module_name].pop("after")
-
+        if result["after"] is None:
+            result.pop("after")
+        self._result[self.module_name] = result
+        self._result["changed"] = changed
         return self._result

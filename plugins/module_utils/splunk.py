@@ -353,7 +353,7 @@ class SplunkRequest:
         entry = self.get_resource(f"services/apps/local/{DEFAULT_API_APP_SECURITY_SUITE}")
         content = (entry or {}).get("content")
         version = content.get("version") if isinstance(content, dict) else None
-        if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+        if not isinstance(version, str) or not re.fullmatch(r"\d+(?:\.\d+)+", version, re.ASCII):
             self.module.fail_json(msg="Splunk did not return a valid Enterprise Security version.")
         return tuple(int(part) for part in version.split("."))
 
