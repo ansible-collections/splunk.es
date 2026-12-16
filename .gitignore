@@ -131,5 +131,7 @@ dmypy.json
 tests/output/
 .vscode/
 .claude/
+.codex/
+.agents/
 
 changelogs/.plugin-cache.yaml
