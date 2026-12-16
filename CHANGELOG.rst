@@ -4,6 +4,29 @@ Splunk Enterprise Security Collection Release Notes
 
 .. contents:: Topics
 
+v7.0.0
+======
+
+Release Summary
+---------------
+
+Release summary for v7.0.0
+
+Minor Changes
+-------------
+
+- Add ``from __future__ import absolute_import, division, print_function`` and ``__metaclass__ = type`` boilerplate to all plugin Python files (action, httpapi, module_utils, modules) to satisfy Ansible certification requirements.
+- Replace the deprecated ``ansible.module_utils.six`` compatibility shims with their Python standard library equivalents. ``ansible.module_utils.six`` is deprecated in ansible-core 2.21 and is scheduled for removal in 2.24.
+- Update README.md to include support information.
+- splunk_correlation_search_info - Add optional MITRE ATT&CK enrichment with technique names and tactics from Splunk. Preserve saved configurations and return a warning if enrichment fails.
+
+Bugfixes
+--------
+
+- splunk_adaptive_response_notable_events - Fixed inconsistent replacement of disabled notable actions. If you omit C(extract_artifacts), C(state=replaced) now clears the extraction settings on the first run.
+- splunk_adaptive_response_notable_events - Fixed missing drill-down searches on findings in Splunk Enterprise Security 8.3 and later. Preserved the legacy format for earlier versions.
+- splunk_correlation_searches - Fix JSON serialization of annotations when the ``custom`` key is absent.
+
 v6.0.1
 ======
 

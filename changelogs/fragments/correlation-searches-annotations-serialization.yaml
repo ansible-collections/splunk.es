@@ -1,3 +1,0 @@
----
-bugfixes:
-  - splunk_correlation_searches - Fix JSON serialization of annotations when the ``custom`` key is absent.
