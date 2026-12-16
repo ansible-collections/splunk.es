@@ -38,9 +38,9 @@ Parameters
         </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-api_app"></div>
                     <b>api_app</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-api_app" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -55,9 +55,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-api_namespace"></div>
                     <b>api_namespace</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-api_namespace" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -72,9 +72,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-api_user"></div>
                     <b>api_user</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-api_user" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -89,9 +89,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-description"></div>
                     <b>description</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-description" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -104,15 +104,16 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-disposition"></div>
                     <b>disposition</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-disposition" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
                 </td>
                 <td>
-                        <ul style="margin: 0; padding: 0"><b>Choices:</b>
+                        <b>Choices:</b>
+                        <ul style="margin: 0; padding: 0">
                                     <li>unassigned</li>
                                     <li>true_positive</li>
                                     <li>benign_positive</li>
@@ -129,9 +130,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-finding_ids"></div>
                     <b>finding_ids</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-finding_ids" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">list</span>
                          / <span style="color: purple">elements=string</span>
@@ -147,9 +148,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-investigation_ref_id"></div>
                     <b>investigation_ref_id</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-investigation_ref_id" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -165,9 +166,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-investigation_type"></div>
                     <b>investigation_type</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-investigation_type" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -182,9 +183,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-name"></div>
                     <b>name</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-name" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -200,9 +201,9 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-owner"></div>
                     <b>owner</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-owner" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
@@ -218,15 +219,16 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-sensitivity"></div>
                     <b>sensitivity</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-sensitivity" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
                 </td>
                 <td>
-                        <ul style="margin: 0; padding: 0"><b>Choices:</b>
+                        <b>Choices:</b>
+                        <ul style="margin: 0; padding: 0">
                                     <li>white</li>
                                     <li>green</li>
                                     <li>amber</li>
@@ -241,15 +243,16 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-status"></div>
                     <b>status</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-status" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
                 </td>
                 <td>
-                        <ul style="margin: 0; padding: 0"><b>Choices:</b>
+                        <b>Choices:</b>
+                        <ul style="margin: 0; padding: 0">
                                     <li>unassigned</li>
                                     <li>new</li>
                                     <li>in_progress</li>
@@ -265,15 +268,16 @@ Parameters
             </tr>
             <tr>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="parameter-"></div>
+                    <div class="ansibleOptionAnchor" id="parameter-urgency"></div>
                     <b>urgency</b>
-                    <a class="ansibleOptionLink" href="#parameter-" title="Permalink to this option"></a>
+                    <a class="ansibleOptionLink" href="#parameter-urgency" title="Permalink to this option"></a>
                     <div style="font-size: small">
                         <span style="color: purple">string</span>
                     </div>
                 </td>
                 <td>
-                        <ul style="margin: 0; padding: 0"><b>Choices:</b>
+                        <b>Choices:</b>
+                        <ul style="margin: 0; padding: 0">
                                     <li>informational</li>
                                     <li>low</li>
                                     <li>medium</li>
@@ -369,9 +373,9 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
         </tr>
             <tr>
                 <td colspan="2">
-                    <div class="ansibleOptionAnchor" id="return-"></div>
+                    <div class="ansibleOptionAnchor" id="return-changed"></div>
                     <b>changed</b>
-                    <a class="ansibleOptionLink" href="#return-" title="Permalink to this return value"></a>
+                    <a class="ansibleOptionLink" href="#return-changed" title="Permalink to this return value"></a>
                     <div style="font-size: small">
                       <span style="color: purple">boolean</span>
                     </div>
@@ -386,9 +390,9 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
             </tr>
             <tr>
                 <td colspan="2">
-                    <div class="ansibleOptionAnchor" id="return-"></div>
+                    <div class="ansibleOptionAnchor" id="return-investigation"></div>
                     <b>investigation</b>
-                    <a class="ansibleOptionLink" href="#return-" title="Permalink to this return value"></a>
+                    <a class="ansibleOptionLink" href="#return-investigation" title="Permalink to this return value"></a>
                     <div style="font-size: small">
                       <span style="color: purple">dictionary</span>
                     </div>
@@ -404,9 +408,9 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
                                 <tr>
                     <td class="elbow-placeholder">&nbsp;</td>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="return-"></div>
+                    <div class="ansibleOptionAnchor" id="return-investigation/after"></div>
                     <b>after</b>
-                    <a class="ansibleOptionLink" href="#return-" title="Permalink to this return value"></a>
+                    <a class="ansibleOptionLink" href="#return-investigation/after" title="Permalink to this return value"></a>
                     <div style="font-size: small">
                       <span style="color: purple">dictionary</span>
                     </div>
@@ -420,9 +424,9 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
             <tr>
                     <td class="elbow-placeholder">&nbsp;</td>
                 <td colspan="1">
-                    <div class="ansibleOptionAnchor" id="return-"></div>
+                    <div class="ansibleOptionAnchor" id="return-investigation/before"></div>
                     <b>before</b>
-                    <a class="ansibleOptionLink" href="#return-" title="Permalink to this return value"></a>
+                    <a class="ansibleOptionLink" href="#return-investigation/before" title="Permalink to this return value"></a>
                     <div style="font-size: small">
                       <span style="color: purple">dictionary</span>
                     </div>
@@ -436,9 +440,9 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
 
             <tr>
                 <td colspan="2">
-                    <div class="ansibleOptionAnchor" id="return-"></div>
+                    <div class="ansibleOptionAnchor" id="return-msg"></div>
                     <b>msg</b>
-                    <a class="ansibleOptionLink" href="#return-" title="Permalink to this return value"></a>
+                    <a class="ansibleOptionLink" href="#return-msg" title="Permalink to this return value"></a>
                     <div style="font-size: small">
                       <span style="color: purple">string</span>
                     </div>

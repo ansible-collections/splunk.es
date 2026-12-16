@@ -1,39 +1,16 @@
-.. Document meta
-
-:orphan:
-
-.. |antsibull-internal-nbsp| unicode:: 0xA0
-    :trim:
-
-.. meta::
-  :antsibull-docs: 2.23.0
-
-.. Anchors
-
-.. _ansible_collections.splunk.es.splunk_saved_search_info_module:
-
-.. Anchors: short name for ansible.builtin
-
-.. Title
+.. Created with antsibull-docs 2.23.0
 
 splunk.es.splunk_saved_search_info module -- Read Splunk saved searches
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-.. Collection note
+This module is part of the `splunk.es collection <https://galaxy.ansible.com/ui/repo/published/splunk/es/>`_ (version 6.0.1).
 
-.. note::
-    This module is part of the `splunk.es collection <https://galaxy.ansible.com/ui/repo/published/splunk/es/>`_ (version 6.0.1).
+It is not included in ``ansible-core``.
+To check whether it is installed, run ``ansible-galaxy collection list``.
 
-    It is not included in ``ansible-core``.
-    To check whether it is installed, run :code:`ansible-galaxy collection list`.
+To install it, use: :code:`ansible\-galaxy collection install splunk.es`.
 
-    To install it, use: :code:`ansible\-galaxy collection install splunk.es`.
-
-    To use it in a playbook, specify: :code:`splunk.es.splunk_saved_search_info`.
-
-.. version_added
-
-.. rst-class:: ansible-version-added
+To use it in a playbook, specify: ``splunk.es.splunk_saved_search_info``.
 
 New in splunk.es 6.1.0
 
@@ -41,199 +18,99 @@ New in splunk.es 6.1.0
    :local:
    :depth: 1
 
-.. Deprecated
-
 
 Synopsis
 --------
-
-.. Description
 
 - A saved search stores an SPL query in a Splunk app.
 - Saved searches can run on a schedule and trigger alert actions.
 - This module uses the Splunk platform REST API through the HTTPAPI connection.
 
-.. note::
-    This module has a corresponding :ref:`action plugin <action_plugins>`.
-
-.. Aliases
-
-
-.. Requirements
+This module has a corresponding action plugin.
 
 
 
 
 
 
-.. Options
 
 Parameters
 ----------
 
-.. tabularcolumns:: \X{1}{3}\X{2}{3}
+.. raw:: html
+
+  <table style="width: 100%;">
+  <thead>
+    <tr>
+    <th><p>Parameter</p></th>
+    <th><p>Comments</p></th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-app_context"></div>
+      <p style="display: inline;"><strong>app_context</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-app_context" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The exact app name. Omit this field to query all accessible apps.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-name"></div>
+      <p style="display: inline;"><strong>name</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-name" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The exact saved search name. Supply a nonempty value. Mutually exclusive with <code class='docutils literal notranslate'>name_pattern</code>.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-name_pattern"></div>
+      <p style="display: inline;"><strong>name_pattern</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-name_pattern" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>A nonempty, case-sensitive shell wildcard pattern for saved search names.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-owner"></div>
+      <p style="display: inline;"><strong>owner</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-owner" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The exact owner. Omit this field to query all accessible owners.</p>
+    </td>
+  </tr>
+  </tbody>
+  </table>
 
-.. list-table::
-  :width: 100%
-  :widths: auto
-  :header-rows: 1
-  :class: longtable ansible-option-table
 
-  * - Parameter
-    - Comments
 
-  * - .. raw:: html
 
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-app_context"></div>
 
-      .. _ansible_collections.splunk.es.splunk_saved_search_info_module__parameter-app_context:
-
-      .. rst-class:: ansible-option-title
-
-      **app_context**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-app_context" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The exact app name. Omit this field to query all accessible apps.
-
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-name"></div>
-
-      .. _ansible_collections.splunk.es.splunk_saved_search_info_module__parameter-name:
-
-      .. rst-class:: ansible-option-title
-
-      **name**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-name" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The exact saved search name. Supply a nonempty value. Mutually exclusive with :literal:`name\_pattern`.
-
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-name_pattern"></div>
-
-      .. _ansible_collections.splunk.es.splunk_saved_search_info_module__parameter-name_pattern:
-
-      .. rst-class:: ansible-option-title
-
-      **name_pattern**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-name_pattern" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      A nonempty, case\-sensitive shell wildcard pattern for saved search names.
-
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-owner"></div>
-
-      .. _ansible_collections.splunk.es.splunk_saved_search_info_module__parameter-owner:
-
-      .. rst-class:: ansible-option-title
-
-      **owner**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-owner" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The exact owner. Omit this field to query all accessible owners.
-
-
-      .. raw:: html
-
-        </div>
-
-
-.. Attributes
-
-
-.. Notes
-
-
-.. Seealso
-
-
-.. Examples
 
 Examples
 --------
 
-.. code-block:: yaml+jinja
+.. code-block:: yaml
 
     - name: Read saved searches
       splunk.es.splunk_saved_search_info:
@@ -242,71 +119,41 @@ Examples
 
 
 
-.. Facts
-
-
-.. Return values
 
 Return Values
 -------------
-Common return values are documented :ref:`here <common_return_values>`, the following are the fields unique to this module:
+The following are the fields unique to this module:
 
-.. tabularcolumns:: \X{1}{3}\X{2}{3}
+.. raw:: html
 
-.. list-table::
-  :width: 100%
-  :widths: auto
-  :header-rows: 1
-  :class: longtable ansible-option-table
-
-  * - Key
-    - Description
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-saved_searches"></div>
-
-      .. _ansible_collections.splunk.es.splunk_saved_search_info_module__return-saved_searches:
-
-      .. rst-class:: ansible-option-title
-
-      **saved_searches**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-saved_searches" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`list` / :ansible-option-elements:`elements=dictionary`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The matching saved searches, including configuration, permissions, disabled state, and next scheduled time. Sensitive action values are masked. The :literal:`track` field shows the boolean that Splunk returns. Splunk can return :literal:`false` for both automatic and disabled tracking.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` always
-
-
-      .. raw:: html
-
-        </div>
+  <table style="width: 100%;">
+  <thead>
+    <tr>
+    <th><p>Key</p></th>
+    <th><p>Description</p></th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-saved_searches"></div>
+      <p style="display: inline;"><strong>saved_searches</strong></p>
+      <a class="ansibleOptionLink" href="#return-saved_searches" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">list</span>
+        / <span style="color: purple;">elements=dictionary</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The matching saved searches, including configuration, permissions, disabled state, and next scheduled time. Sensitive action values are masked. The <code class='docutils literal notranslate'>track</code> field shows the boolean that Splunk returns. Splunk can return <code class='docutils literal notranslate'>false</code> for both automatic and disabled tracking.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> always</p>
+    </td>
+  </tr>
+  </tbody>
+  </table>
 
 
 
-..  Status (Presently only deprecated)
-
-
-.. Authors
 
 Authors
 ~~~~~~~
@@ -314,19 +161,8 @@ Authors
 - Ron Gershburg (@rgershbu)
 
 
-.. Extra links
-
 Collection links
 ~~~~~~~~~~~~~~~~
 
-.. ansible-links::
-
-  - title: "Issue Tracker"
-    url: "https://github.com/ansible-collections/splunk.es/issues"
-    external: true
-  - title: "Repository (Sources)"
-    url: "https://github.com/ansible-collections/splunk.es"
-    external: true
-
-
-.. Parsing errors
+* `Issue Tracker <https://github.com/ansible\-collections/splunk.es/issues>`__
+* `Repository (Sources) <https://github.com/ansible\-collections/splunk.es>`__
