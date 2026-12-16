@@ -1,3 +1,4 @@
 ---
 bugfixes:
   - splunk_adaptive_response_notable_events - Fixed missing drill-down searches on findings in Splunk Enterprise Security 8.3 and later. Preserved the legacy format for earlier versions.
+  - splunk_adaptive_response_notable_events - Fixed inconsistent replacement of disabled notable actions. If you omit C(extract_artifacts), C(state=replaced) now clears the extraction settings on the first run.

@@ -923,8 +923,12 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         assert writes[-1]["actions"].split(", ") == others
         assert not self._run("deleted", config)["changed"]
 
-    def test_multiple_searches_allow_gather_and_unrelated_merge(self, saved_search, es_version):
+    @pytest.mark.parametrize("actions", ["risk", "risk, notable"])
+    def test_multiple_searches_allow_gather_and_unrelated_merge(
+        self, saved_search, es_version, actions
+    ):
         content, writes = saved_search
+        content["actions"] = actions
         es_version.return_value = (8, 3)
         key = "action.notable.param.drilldown_searches"
         raw = '[{"name":"A","search":"one"}, {"name":"B","search":"two"}]'
@@ -936,9 +940,11 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         item = result["adaptive_response_notable_events"]["gathered"][0]
         assert item["severity"] == "high"
         assert not any(field.startswith("drilldown_") for field in item)
-        assert self._run("merged", config, check=True)["changed"]
+        check = self._run("merged", config, check=True)
+        assert check["changed"]
         assert not writes
-        assert self._run("merged", config)["changed"]
+        assert self._run("merged", config) == check
+        assert content["actions"] == "risk, notable"
         assert content[key] == raw
         assert content["action.notable.param.severity"] == "low"
         assert not any("drilldown" in field for field in writes[0])
@@ -946,8 +952,12 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         assert len(writes) == 1
 
     @pytest.mark.parametrize("state", ["merged", "replaced", "deleted"])
-    def test_multiple_searches_block_destructive_changes(self, saved_search, es_version, state):
+    @pytest.mark.parametrize("actions", ["risk", "risk, notable"])
+    def test_multiple_searches_block_destructive_changes(
+        self, saved_search, es_version, state, actions
+    ):
         content, writes = saved_search
+        content["actions"] = actions
         es_version.return_value = (8, 3)
         content["action.notable.param.drilldown_searches"] = (
             '[{"name":"A","search":"one"},{"name":"B","search":"two"}]'
@@ -1108,8 +1118,12 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
 
     @pytest.mark.parametrize("version", [(7, 3), (8, 2), (8, 3)])
     @pytest.mark.parametrize("artifacts", [None, {"asset": ["src"]}])
-    def test_replace_artifacts_is_idempotent(self, saved_search, es_version, version, artifacts):
+    @pytest.mark.parametrize("actions", ["risk", "risk, notable"])
+    def test_replace_artifacts_is_idempotent(
+        self, saved_search, es_version, version, artifacts, actions
+    ):
         content, writes = saved_search
+        content["actions"] = actions
         es_version.return_value = version
         config = {
             "correlation_search_name": "Ansible Test",
@@ -1118,7 +1132,11 @@ class TestSplunkEsAdaptiveResponseNotableEvents:
         }
         if artifacts:
             config["extract_artifacts"] = artifacts
-        assert self._run("replaced", config)["changed"]
+        check = self._run("replaced", config, check=True)
+        assert check["changed"]
+        assert not writes
+        assert self._run("replaced", config) == check
+        assert len(writes) == 1
         assert json.loads(content["action.notable.param.extract_artifacts"]) == (artifacts or {})
         writes.clear()
         assert not self._run("replaced", config, check=True)["changed"]

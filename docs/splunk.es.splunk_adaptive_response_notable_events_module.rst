@@ -203,7 +203,9 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Assets and identities to be extracted</div>
+                        <div>Fields to extract from the event.</div>
+                        <div>If you omit this option, <code>merged</code> keeps the existing extraction settings.</div>
+                        <div>If you omit this option, <code>replaced</code> clears the extraction settings, even when the notable action is disabled.</div>
                 </td>
             </tr>
                                 <tr>
@@ -227,8 +229,7 @@ Parameters
                         </ul>
                 </td>
                 <td>
-                        <div>list of assets to extract, select any one or many of the available choices</div>
-                        <div>defaults to all available choices</div>
+                        <div>Select one or more asset fields to extract.</div>
                 </td>
             </tr>
             <tr>
@@ -273,8 +274,7 @@ Parameters
                         </ul>
                 </td>
                 <td>
-                        <div>list of identity fields to extract, select any one or many of the available choices</div>
-                        <div>defaults to &#x27;user&#x27; and &#x27;src_user&#x27;</div>
+                        <div>Select one or more identity fields to extract.</div>
                 </td>
             </tr>
             <tr>

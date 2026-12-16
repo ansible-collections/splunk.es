@@ -64,6 +64,11 @@ def _custom_offsets(config):
     return any(config.get(key, default) != default for key, default in DEFAULT_OFFSETS.items())
 
 
+def _omit_offsets(config):
+    for key in DEFAULT_OFFSETS:
+        config.pop(key, None)
+
+
 def _validate_drilldown(name, search):
     if not name.strip() or not search.strip():
         raise AnsibleActionFail("A drill-down requires both a name and a search.")
@@ -164,9 +169,13 @@ class ActionModule(ActionBase):
                 f"Cannot overwrite multiple drill-down searches on '{name}' with this module."
             )
 
-    def _prepare_drilldown(self, have, want, metadata, merging):
+    def _prepare_drilldown(self, have, want, metadata, merging, original):
         """Combine partial changes into one search and detect legacy migration."""
-        if merging and not any(key in want for key in DRILLDOWN_OPTIONS):
+        # Validation adds default offsets even when the playbook omits the drill-down.
+        if self._task.args["state"] == "merged" and not any(
+            original.get(key) is not None for key in DRILLDOWN_OPTIONS
+        ):
+            _omit_offsets(want)
             return False
         self._check_multiple(metadata, want["correlation_search_name"])
         if merging:
@@ -177,8 +186,7 @@ class ActionModule(ActionBase):
                 raise AnsibleActionFail("Custom drill-down offsets require a drill-down search.")
             # A merge without a search sends no offsets, even when it enables the action.
             if self._task.args["state"] == "merged":
-                for key in DEFAULT_OFFSETS:
-                    want.pop(key, None)
+                _omit_offsets(want)
             return False
 
         _validate_drilldown(want.get("drilldown_name", ""), want.get("drilldown_search", ""))
@@ -410,7 +418,7 @@ class ActionModule(ActionBase):
             for key in ("drilldown_name", "drilldown_search"):
                 if original.get(key) == "":
                     want[key] = ""
-            migrate = self._prepare_drilldown(have, want, metadata, merging)
+            migrate = self._prepare_drilldown(have, want, metadata, merging, original)
 
         if exists and not migrate and not self._different(have, want, replacing):
             return have, metadata, None

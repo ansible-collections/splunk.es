@@ -128,13 +128,14 @@ options:
         elements: str
       extract_artifacts:
         description:
-          - Assets and identities to be extracted
+          - Fields to extract from the event.
+          - If you omit this option, C(merged) keeps the existing extraction settings.
+          - If you omit this option, C(replaced) clears the extraction settings, even when the notable action is disabled.
         type: dict
         suboptions:
           asset:
             description:
-              - list of assets to extract, select any one or many of the available choices
-              - defaults to all available choices
+              - Select one or more asset fields to extract.
             type: list
             elements: str
             choices:
@@ -149,8 +150,7 @@ options:
             elements: str
           identity:
             description:
-              - list of identity fields to extract, select any one or many of the available choices
-              - defaults to 'user' and 'src_user'
+              - Select one or more identity fields to extract.
             type: list
             elements: str
             choices:
