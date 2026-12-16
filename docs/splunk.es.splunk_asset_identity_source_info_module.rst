@@ -1,39 +1,16 @@
-.. Document meta
-
-:orphan:
-
-.. |antsibull-internal-nbsp| unicode:: 0xA0
-    :trim:
-
-.. meta::
-  :antsibull-docs: 2.23.0
-
-.. Anchors
-
-.. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module:
-
-.. Anchors: short name for ansible.builtin
-
-.. Title
+.. Created with antsibull-docs 2.23.0
 
 splunk.es.splunk_asset_identity_source_info module -- Read source settings and precedence for Splunk ES assets and identities
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-.. Collection note
+This module is part of the `splunk.es collection <https://galaxy.ansible.com/ui/repo/published/splunk/es/>`_ (version 6.0.1).
 
-.. note::
-    This module is part of the `splunk.es collection <https://galaxy.ansible.com/ui/repo/published/splunk/es/>`_.
+It is not included in ``ansible-core``.
+To check whether it is installed, run ``ansible-galaxy collection list``.
 
-    It is not included in ``ansible-core``.
-    To check whether it is installed, run :code:`ansible-galaxy collection list`.
+To install it, use: :code:`ansible\-galaxy collection install splunk.es`.
 
-    To install it, use: :code:`ansible\-galaxy collection install splunk.es`.
-
-    To use it in a playbook, specify: :code:`splunk.es.splunk_asset_identity_source_info`.
-
-.. version_added
-
-.. rst-class:: ansible-version-added
+To use it in a playbook, specify: ``splunk.es.splunk_asset_identity_source_info``.
 
 New in splunk.es 6.1.0
 
@@ -41,354 +18,163 @@ New in splunk.es 6.1.0
    :local:
    :depth: 1
 
-.. Deprecated
-
 
 Synopsis
 --------
 
-.. Description
-
 - Return source registration settings and the complete precedence order for the selected entity type.
 - Source registration does not confirm that ES has processed the source records.
 
-.. note::
-    This module has a corresponding :ref:`action plugin <action_plugins>`.
-
-.. Aliases
-
-
-.. Requirements
+This module has a corresponding action plugin.
 
 
 
 
 
 
-.. Options
 
 Parameters
 ----------
 
-.. tabularcolumns:: \X{1}{3}\X{2}{3}
+.. raw:: html
+
+  <table style="width: 100%;">
+  <thead>
+    <tr>
+    <th><p>Parameter</p></th>
+    <th><p>Comments</p></th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-api_app"></div>
+      <p style="display: inline;"><strong>api_app</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-api_app" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The app that owns the source configuration.</p>
+      <p style="margin-top: 8px;"><b style="color: blue;">Default:</b> <code style="color: blue;">&#34;SA-IdentityManagement&#34;</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-api_user"></div>
+      <p style="display: inline;"><strong>api_user</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-api_user" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The concrete API namespace owner.</p>
+      <p style="margin-top: 8px;"><b style="color: blue;">Default:</b> <code style="color: blue;">&#34;nobody&#34;</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-limit"></div>
+      <p style="display: inline;"><strong>limit</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-limit" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The page size. Zero requests all matching records.</p>
+      <p style="margin-top: 8px;"><b style="color: blue;">Default:</b> <code style="color: blue;">1000</code></p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-lookup_type"></div>
+      <div class="ansibleOptionAnchor" id="parameter-entity_type"></div>
+      <p style="display: inline;"><strong>lookup_type</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-lookup_type" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;"><span style="color: darkgreen; white-space: normal;">aliases: entity_type</span></p>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+        / <span style="color: red;">required</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The entity type managed or queried by the module.</p>
+      <p style="margin-top: 8px;"><b>Choices:</b></p>
+      <ul>
+        <li><p><code>&#34;asset&#34;</code></p></li>
+        <li><p><code>&#34;identity&#34;</code></p></li>
+      </ul>
+
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-name"></div>
+      <p style="display: inline;"><strong>name</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-name" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The exact source name to select. Omit this option to read all sources.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="parameter-offset"></div>
+      <p style="display: inline;"><strong>offset</strong></p>
+      <a class="ansibleOptionLink" href="#parameter-offset" title="Permalink to this option"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The zero-based pagination offset.</p>
+      <p>Concurrent source changes can change pagination offsets.</p>
+      <p style="margin-top: 8px;"><b style="color: blue;">Default:</b> <code style="color: blue;">0</code></p>
+    </td>
+  </tr>
+  </tbody>
+  </table>
 
-.. list-table::
-  :width: 100%
-  :widths: auto
-  :header-rows: 1
-  :class: longtable ansible-option-table
 
-  * - Parameter
-    - Comments
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-api_app"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-api_app:
-
-      .. rst-class:: ansible-option-title
-
-      **api_app**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-api_app" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The app that owns the source configuration.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-default-bold:`Default:` :ansible-option-default:`"SA\-IdentityManagement"`
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-api_user"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-api_user:
-
-      .. rst-class:: ansible-option-title
-
-      **api_user**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-api_user" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The concrete API namespace owner.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-default-bold:`Default:` :ansible-option-default:`"nobody"`
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-limit"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-limit:
-
-      .. rst-class:: ansible-option-title
-
-      **limit**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-limit" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The page size. Zero requests all matching records.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-default-bold:`Default:` :ansible-option-default:`1000`
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-lookup_type"></div>
-        <div class="ansibleOptionAnchor" id="parameter-entity_type"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-entity_type:
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-lookup_type:
-
-      .. rst-class:: ansible-option-title
-
-      **lookup_type**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-lookup_type" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-aliases:`aliases: entity_type`
-
-        :ansible-option-type:`string` / :ansible-option-required:`required`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The entity type managed or queried by the module.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-choices:`Choices:`
-
-      - :ansible-option-choices-entry:`"asset"`
-      - :ansible-option-choices-entry:`"identity"`
-
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-name"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-name:
-
-      .. rst-class:: ansible-option-title
-
-      **name**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-name" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The exact source name to select. Omit this option to read all sources.
-
-
-      .. raw:: html
-
-        </div>
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="parameter-offset"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__parameter-offset:
-
-      .. rst-class:: ansible-option-title
-
-      **offset**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#parameter-offset" title="Permalink to this option"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The zero\-based pagination offset.
-
-      Concurrent source changes can change pagination offsets.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-default-bold:`Default:` :ansible-option-default:`0`
-
-      .. raw:: html
-
-        </div>
-
-
-.. Attributes
 
 
 Attributes
 ----------
 
-.. tabularcolumns:: \X{2}{10}\X{3}{10}\X{5}{10}
-
 .. list-table::
-  :width: 100%
   :widths: auto
   :header-rows: 1
-  :class: longtable ansible-option-table
 
   * - Attribute
     - Support
     - Description
 
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="attribute-check_mode"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__attribute-check_mode:
-
-      .. rst-class:: ansible-option-title
+  * - .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__attribute-check_mode:
 
       **check_mode**
 
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#attribute-check_mode" title="Permalink to this attribute"></a>
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      :ansible-attribute-support-label:`Support: \ `\ :ansible-attribute-support-full:`full`
+    - Support: full
 
 
-      .. raw:: html
 
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
+    -
       Read current state without applying resource mutations.
 
 
-      .. raw:: html
-
-        </div>
 
 
 
-.. Notes
-
-
-.. Seealso
-
-
-.. Examples
 
 Examples
 --------
 
-.. code-block:: yaml+jinja
+.. code-block:: yaml
 
     - name: Read source registration and precedence
       splunk.es.splunk_asset_identity_source_info:
@@ -398,311 +184,126 @@ Examples
 
 
 
-.. Facts
-
-
-.. Return values
 
 Return Values
 -------------
-Common return values are documented :ref:`here <common_return_values>`, the following are the fields unique to this module:
+The following are the fields unique to this module:
+
+.. raw:: html
+
+  <table style="width: 100%;">
+  <thead>
+    <tr>
+    <th><p>Key</p></th>
+    <th><p>Description</p></th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-changed"></div>
+      <p style="display: inline;"><strong>changed</strong></p>
+      <a class="ansibleOptionLink" href="#return-changed" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">boolean</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>Whether the requested state requires a change.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> always</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-matched_count"></div>
+      <p style="display: inline;"><strong>matched_count</strong></p>
+      <a class="ansibleOptionLink" href="#return-matched_count" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The row count after selection and before pagination.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-next_offset"></div>
+      <p style="display: inline;"><strong>next_offset</strong></p>
+      <a class="ansibleOptionLink" href="#return-next_offset" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The next page offset. Null identifies the last page.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-ranking_order"></div>
+      <p style="display: inline;"><strong>ranking_order</strong></p>
+      <a class="ansibleOptionLink" href="#return-ranking_order" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">list</span>
+        / <span style="color: purple;">elements=string</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The complete precedence order for the entity type.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-returned_count"></div>
+      <p style="display: inline;"><strong>returned_count</strong></p>
+      <a class="ansibleOptionLink" href="#return-returned_count" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The row count in this page.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-sources"></div>
+      <p style="display: inline;"><strong>sources</strong></p>
+      <a class="ansibleOptionLink" href="#return-sources" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">list</span>
+        / <span style="color: purple;">elements=dictionary</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The selected normalized source registrations.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <div class="ansibleOptionAnchor" id="return-total_count"></div>
+      <p style="display: inline;"><strong>total_count</strong></p>
+      <a class="ansibleOptionLink" href="#return-total_count" title="Permalink to this return value"></a>
+      <p style="font-size: small; margin-bottom: 0;">
+        <span style="color: purple;">integer</span>
+      </p>
+    </td>
+    <td valign="top">
+      <p>The complete dataset size before selection.</p>
+      <p style="margin-top: 8px;"><b>Returned:</b> success</p>
+    </td>
+  </tr>
+  </tbody>
+  </table>
 
-.. tabularcolumns:: \X{1}{3}\X{2}{3}
 
-.. list-table::
-  :width: 100%
-  :widths: auto
-  :header-rows: 1
-  :class: longtable ansible-option-table
 
-  * - Key
-    - Description
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-changed"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-changed:
-
-      .. rst-class:: ansible-option-title
-
-      **changed**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-changed" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`boolean`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      Whether the requested state requires a change.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` always
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-matched_count"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-matched_count:
-
-      .. rst-class:: ansible-option-title
-
-      **matched_count**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-matched_count" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The row count after selection and before pagination.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-next_offset"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-next_offset:
-
-      .. rst-class:: ansible-option-title
-
-      **next_offset**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-next_offset" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The next page offset. Null identifies the last page.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-ranking_order"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-ranking_order:
-
-      .. rst-class:: ansible-option-title
-
-      **ranking_order**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-ranking_order" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`list` / :ansible-option-elements:`elements=string`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The complete precedence order for the entity type.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-returned_count"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-returned_count:
-
-      .. rst-class:: ansible-option-title
-
-      **returned_count**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-returned_count" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The row count in this page.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-sources"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-sources:
-
-      .. rst-class:: ansible-option-title
-
-      **sources**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-sources" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`list` / :ansible-option-elements:`elements=dictionary`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The selected normalized source registrations.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-  * - .. raw:: html
-
-        <div class="ansible-option-cell">
-        <div class="ansibleOptionAnchor" id="return-total_count"></div>
-
-      .. _ansible_collections.splunk.es.splunk_asset_identity_source_info_module__return-total_count:
-
-      .. rst-class:: ansible-option-title
-
-      **total_count**
-
-      .. raw:: html
-
-        <a class="ansibleOptionLink" href="#return-total_count" title="Permalink to this return value"></a>
-
-      .. ansible-option-type-line::
-
-        :ansible-option-type:`integer`
-
-      .. raw:: html
-
-        </div>
-
-    - .. raw:: html
-
-        <div class="ansible-option-cell">
-
-      The complete dataset size before selection.
-
-
-      .. rst-class:: ansible-option-line
-
-      :ansible-option-returned-bold:`Returned:` success
-
-
-      .. raw:: html
-
-        </div>
-
-
-
-..  Status (Presently only deprecated)
-
-
-.. Authors
 
 Authors
 ~~~~~~~
@@ -710,7 +311,8 @@ Authors
 - Ron Gershburg (@rgershbu)
 
 
-.. Extra links
+Collection links
+~~~~~~~~~~~~~~~~
 
-
-.. Parsing errors
+* `Issue Tracker <https://github.com/ansible\-collections/splunk.es/issues>`__
+* `Repository (Sources) <https://github.com/ansible\-collections/splunk.es>`__

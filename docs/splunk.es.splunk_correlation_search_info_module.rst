@@ -62,7 +62,7 @@ Parameters
       <p>Runs one additional lookup search when technique IDs exist. This can increase execution time.</p>
       <p>If enrichment fails, return the saved configuration with a warning and omit enrichment output.</p>
       <p>Native technique names and tactic values are returned without changes.</p>
-      <p style="margin-top: 8px;"><b">Choices:</b></p>
+      <p style="margin-top: 8px;"><b>Choices:</b></p>
       <ul>
         <li><p><code style="color: blue;"><b>false</b></code> <span style="color: blue;">← (default)</span></p></li>
         <li><p><code>true</code></p></li>
