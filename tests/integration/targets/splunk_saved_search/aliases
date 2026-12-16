@@ -1,1 +1,3 @@
 splunk_saved_search_info
+needs/file/plugins/action/splunk_saved_search.py
+needs/file/plugins/action/splunk_saved_search_info.py

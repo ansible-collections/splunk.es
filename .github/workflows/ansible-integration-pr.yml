@@ -1,0 +1,158 @@
+---
+name: Integration PR
+
+on: # yamllint disable-line rule:truthy
+  pull_request_target:
+    branches: [main]
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - 'plugins/**'
+      - 'tests/integration/**'
+
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{
+      github.event.pull_request.number || github.sha
+    }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ANSIBLE_CORE_VERSION: "2.18"
+  INTEGRATION_PYTHON_VERSION: '3.12'
+
+jobs:
+  determine-integration-targets:
+    name: Determine integration targets
+    runs-on: ubuntu-latest
+    outputs:
+      run-integration: ${{ steps.determine.outputs.run-integration }}
+      targets: ${{ steps.determine.outputs.targets }}
+    steps:
+      - name: Checkout PR for target selection
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: ansible_collections/splunk/es
+          fetch-depth: 0
+          persist-credentials: false
+          allow-unsafe-pr-checkout: true
+
+      - name: Set up Python ${{ env.INTEGRATION_PYTHON_VERSION }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.INTEGRATION_PYTHON_VERSION }}
+
+      - name: Install Ansible for target selection
+        run: >-
+          python3 -m pip install
+          --only-binary=:all:
+          --disable-pip-version-check
+          "ansible-core==${ANSIBLE_CORE_VERSION}.*"
+
+      - name: List affected network integration targets
+        id: determine
+        working-directory: ansible_collections/splunk/es
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git branch -f ci-base "$BASE_SHA"
+          git checkout -B ci-head HEAD
+
+          # Use the action plugin dependencies in aliases for unclassified paths.
+          changes=(--changed --base-branch ci-base --changed-all-target none)
+          paths="$(git diff --name-only --no-renames ci-base...HEAD -- plugins/ tests/integration/)"
+          deleted_targets=()
+          while IFS= read -r path; do
+            case "$path" in
+              "") continue ;;
+              tests/integration/targets/*/*)
+                # ansible-test ignores deleted files. Include the surviving target.
+                name="${path#tests/integration/targets/}"
+                name="${name%%/*}"
+                if [[ ! -f "$path" && -d "tests/integration/targets/$name" ]]; then
+                  deleted_targets+=("$name")
+                fi
+                ;;
+              plugins/modules/*.py|plugins/action/*.py|plugins/module_utils/*.py)
+                [[ -f "$path" ]] && continue
+                # A removed plugin can break dependencies that no longer exist.
+                changes=()
+                break
+                ;;
+              *)
+                # Shared test files and the HTTP API plugin affect all targets.
+                changes=()
+                break
+                ;;
+            esac
+          done <<< "$paths"
+
+          selected="$(ansible-test network-integration --list-targets "${changes[@]}")"
+          targets="$(printf '%s\n' "$selected" "${deleted_targets[@]}" | sed '/^$/d' | LC_ALL=C sort -u | paste -sd ' ')"
+          if [[ -n "$targets" ]]; then
+            [[ "$targets" =~ ^splunk_[a-z0-9_]+(\ splunk_[a-z0-9_]+)*$ ]]
+            echo "Selected targets: $targets"
+            echo "run-integration=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No integration targets selected."
+            echo "run-integration=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  approve:
+    name: Approve Integration
+    needs: determine-integration-targets
+    if: needs.determine-integration-targets.outputs.run-integration == 'true'
+    runs-on: ubuntu-latest
+    environment: eco-splunk-protected
+    steps:
+      - run: echo "Deployment approved"
+
+  integration-pr:
+    name: Integration PR
+    needs: [determine-integration-targets, approve]
+    runs-on: [self-hosted]
+    steps:
+      - name: Check out the workflow actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Run Splunk integration tests
+        uses: ./.github/actions/run-splunk-integration
+        with:
+          splunk-es-9-4: ${{ secrets.SPLUNK_ES_9_4 }}
+          splunk-es-10-4: ${{ secrets.SPLUNK_ES_10_4 }}
+          splunk-username: ${{ secrets.SPLUNK_USERNAME }}
+          splunk-password: ${{ secrets.SPLUNK_PASSWORD }}
+          ansible-ref: stable-${{ env.ANSIBLE_CORE_VERSION }}
+          python-version: ${{ env.INTEGRATION_PYTHON_VERSION }}
+          targets: ${{ needs.determine-integration-targets.outputs.targets }}
+
+  integration-pr-check:
+    if: always()
+    needs: [determine-integration-targets, approve, integration-pr]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the selection, approval, and test results
+        env:
+          SELECTED: ${{ needs.determine-integration-targets.outputs.run-integration }}
+          SELECTION: ${{ needs.determine-integration-targets.result }}
+          APPROVAL: ${{ needs.approve.result }}
+          TESTS: ${{ needs.integration-pr.result }}
+        run: |
+          [[ "$SELECTION" == success ]]
+          if [[ "$SELECTED" == false ]]; then
+            [[ "$APPROVAL" == skipped && "$TESTS" == skipped ]]
+          else
+            [[ "$SELECTED" == true && "$APPROVAL" == success && "$TESTS" == success ]]
+          fi

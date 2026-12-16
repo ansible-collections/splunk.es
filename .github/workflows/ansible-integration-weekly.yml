@@ -1,0 +1,70 @@
+---
+name: Integration Weekly
+
+on: # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  approve:
+    name: Approve Integration
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'schedule' && 'eco-splunk-scheduled' || 'eco-splunk-protected' }}
+    steps:
+      - run: echo "Deployment approved"
+
+  integration-weekly:
+    name: "Integration (${{ matrix.ansible_version }})"
+    runs-on: [self-hosted]
+    needs:
+      - approve
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - ansible_version: stable-2.16
+            python_version: "3.12"
+          - ansible_version: stable-2.18
+            python_version: "3.12"
+          - ansible_version: stable-2.20
+            python_version: "3.12"
+          - ansible_version: stable-2.21
+            python_version: "3.12"
+          - ansible_version: stable-2.22
+            python_version: "3.13"
+    steps:
+      - name: Check out the workflow actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Run Splunk integration tests
+        uses: ./.github/actions/run-splunk-integration
+        with:
+          splunk-es-9-4: ${{ secrets.SPLUNK_ES_9_4 }}
+          splunk-es-10-4: ${{ secrets.SPLUNK_ES_10_4 }}
+          splunk-username: ${{ secrets.SPLUNK_USERNAME }}
+          splunk-password: ${{ secrets.SPLUNK_PASSWORD }}
+          ansible-ref: ${{ matrix.ansible_version }}
+          python-version: ${{ matrix.python_version }}
+          targets: all
+
+  integration-weekly-check:
+    if: always()
+    needs: [approve, integration-weekly]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check the approval and test results
+        run: test "${{ needs.approve.result }}" = success && test "${{ needs.integration-weekly.result }}" = success
