@@ -18,7 +18,7 @@ jobs:
     name: Approve Integration
     runs-on: ubuntu-latest
     environment:
-      name: ${{ github.event_name == 'schedule' && 'eco-splunk-daily' || 'eco-splunk-protected' }}
+      name: ${{ github.event_name == 'schedule' && 'eco-splunk-scheduled' || 'eco-splunk-protected' }}
     steps:
       - run: echo "Deployment approved"
 
