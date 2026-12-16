@@ -1,2 +1,3 @@
 ---
-testcase: "*"
+# Helper files start with an underscore. Run them only when a test includes them.
+testcase: "[!_]*"

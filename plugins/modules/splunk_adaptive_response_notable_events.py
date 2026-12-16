@@ -14,15 +14,15 @@ DOCUMENTATION = """
 module: splunk_adaptive_response_notable_events
 short_description: Manage Adaptive Responses notable events resource module
 description:
-  - This module allows for creation, deletion, and modification of Splunk
-    Enterprise Security Notable Event Adaptive Responses that are associated
-    with a correlation search
-  - Tested against Splunk Enterprise Server 8.2.3
+  - This module configures the notable event action on a correlation search. In Splunk Enterprise
+    Security (ES) 8.x, this action creates a finding.
+notes:
+  - The module does not run adaptive response actions on existing findings.
 version_added: "2.1.0"
 options:
   config:
     description:
-      - Configure file and directory monitoring on the system
+      - Configure the notable event action on a correlation search.
     type: list
     elements: dict
     suboptions:
@@ -80,11 +80,18 @@ options:
           - "closed"
       drilldown_name:
         description:
-          - Name for drill down search, Supports variable substitution with fields from the matching event.
+          - Name of the drill-down search. The name can include fields from the matching event.
         type: str
       drilldown_search:
         description:
-          - Drill down search, Supports variable substitution with fields from the matching event.
+          - Search to run from the finding. The search can include fields from the matching event.
+          - On ES 8.3 and later, reapply the drill-down settings to convert the legacy fields
+            to JSON in C(drilldown_searches) for future findings. Custom offsets require a search.
+          - The module manages one drill-down search per detection. It rejects changes that
+            would overwrite multiple searches.
+          - To check the ES version, the module needs read access to
+            C(/services/apps/local/SplunkEnterpriseSecuritySuite).
+          - Before ES 8.3, the module uses the legacy drill-down fields.
         type: str
       drilldown_earliest_offset:
         description:
@@ -184,6 +191,18 @@ author: Ansible Security Automation Team (@pranav-bhatt) <https://github.com/ans
 """
 
 EXAMPLES = """
+- name: Configure a drill-down search for new findings
+  splunk.es.splunk_adaptive_response_notable_events:
+    state: merged
+    config:
+      - correlation_search_name: Ansible Test
+        name: Failed authentication
+        description: Review related authentication events.
+        drilldown_name: Events for this user
+        drilldown_search: 'index=authentication user="$user$"'
+        drilldown_earliest_offset: $info_min_time$
+        drilldown_latest_offset: $info_max_time$
+
 # Using gathered
 # --------------
 
@@ -504,10 +523,14 @@ after:
   type: list
   sample: The configuration returned will always be in the same format of the parameters above.
 gathered:
-  description: Facts about the network resource gathered from the remote device as structured data.
+  description:
+    - The notable event configuration for each requested correlation search.
+    - If a detection has multiple drill-down searches, the module omits their fields and returns a warning.
   returned: when state is I(gathered)
-  type: dict
-  sample: >
-    This output will always be in the same format as the
-    module argspec.
+  type: list
+  elements: dict
+  sample:
+    - correlation_search_name: Ansible Test
+      severity: low
+      security_domain: access
 """

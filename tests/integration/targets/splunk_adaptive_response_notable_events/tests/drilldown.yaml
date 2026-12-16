@@ -1,0 +1,257 @@
+---
+- name: Set a unique test identifier
+  ansible.builtin.set_fact:
+    drilldown_id: "{{ lookup('ansible.builtin.password', '/dev/null chars=ascii_lowercase length=16') }}"
+
+- name: Verify the drill-down on a generated finding
+  vars:
+    # Keep the HTTPAPI connection open while Splunk adds the drill-down to the finding.
+    ansible_connect_timeout: 180
+    server: "{{ hostvars[inventory_hostname] }}"
+    api: "https://{{ server.ansible_host | default(inventory_hostname) }}:{{ server.ansible_httpapi_port | default(8089) }}"
+    es: "{{ api }}/servicesNS/nobody/SplunkEnterpriseSecuritySuite"
+    detection: "ansible_drilldown_{{ drilldown_id }}"
+    saved_search: "{{ es }}/saved/searches/{{ detection }}"
+    matching_findings: >-
+      {{ drilldown_response.json['items'] | selectattr('orig_sid', 'defined')
+         | selectattr('orig_sid', 'equalto', dispatched.json.sid)
+         | selectattr('rule_title', 'equalto', detection ~ ' finding') | list }}
+    expected:
+      name: Test drill-down
+      search: '| makeresults | eval test_id="{{ drilldown_id }}" | table test_id'
+      earliest_offset: $info_min_time$
+      latest_offset: $info_max_time$
+  module_defaults:
+    ansible.builtin.uri:
+      url_username: "{{ server.ansible_user }}"
+      url_password: "{{ server.ansible_httpapi_pass | default(server.ansible_password) }}"
+      force_basic_auth: true
+      validate_certs: "{{ server.ansible_httpapi_validate_certs | default(true) }}"
+      return_content: true
+      timeout: 30
+  block:
+    - name: Read the installed Enterprise Security version
+      ansible.builtin.uri:
+        url: "{{ api }}/services/apps/local/SplunkEnterpriseSecuritySuite?output_mode=json"
+      delegate_to: localhost
+      register: es_app
+      no_log: true
+
+    - name: Check the modern format on ES 8.3 and later
+      when: es_app.json.entry[0].content.version is version('8.3', '>=')
+      block:
+        - name: Create a disabled detection with one synthetic result
+          splunk.es.splunk_correlation_searches:
+            state: merged
+            config:
+              - name: "{{ detection }}"
+                description: Temporary drill-down test
+                disabled: true
+                search: '| makeresults | eval test_id="{{ drilldown_id }}", dest="198.51.100.74"'
+                time_earliest: -15m
+                time_latest: now
+                trigger_alert_when_value: "0"
+          register: created_detection
+
+        - name: Configure the finding and its drill-down
+          splunk.es.splunk_adaptive_response_notable_events:
+            state: merged
+            config:
+              - correlation_search_name: "{{ detection }}"
+                name: "{{ detection }} finding"
+                description: Temporary drill-down test
+                severity: low
+                security_domain: access
+                default_status: new
+                drilldown_name: "{{ expected.name }}"
+                drilldown_search: "{{ expected.search }}"
+          register: configured
+
+        - name: Reproduce a detection with matching legacy settings
+          ansible.builtin.uri:
+            url: "{{ saved_search }}?output_mode=json"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              action.notable.param.drilldown_searches: ""
+              action.notable.param.drilldown_name: "{{ expected.name }}"
+              action.notable.param.drilldown_search: "{{ expected.search }}"
+              action.notable.param.drilldown_earliest_offset: "{{ expected.earliest_offset }}"
+              action.notable.param.drilldown_latest_offset: "{{ expected.latest_offset }}"
+          delegate_to: localhost
+          no_log: true
+
+        - name: Migrate only the drill-down and preserve the other settings
+          splunk.es.splunk_adaptive_response_notable_events: &configure_drilldown
+            state: merged
+            config:
+              - correlation_search_name: "{{ detection }}"
+                drilldown_name: "{{ expected.name }}"
+                drilldown_search: "{{ expected.search }}"
+          register: migrated
+
+        - name: Repeat the configuration
+          splunk.es.splunk_adaptive_response_notable_events: *configure_drilldown
+          register: repeated
+
+        - name: Read the raw saved search
+          splunk.es.splunk_correlation_search_info:
+            name: "{{ detection }}"
+          register: saved
+          no_log: true
+
+        - name: Check the stored JSON and the enabled action
+          vars:
+            content: "{{ saved.correlation_searches.entry[0].content }}"
+          ansible.builtin.assert:
+            that:
+              - configured.changed
+              - migrated.changed
+              - not repeated.changed
+              - content.disabled | bool
+              - content.actions == 'notable'
+              - content['action.notable.param.severity'] == 'low'
+              - content['action.notable.param.security_domain'] == 'access'
+              - content['action.notable.param.rule_title'] == detection ~ ' finding'
+              - (content['action.notable.param.drilldown_searches'] | from_json) == [expected]
+              - not content['action.notable.param.drilldown_name']
+              - not content['action.notable.param.drilldown_search']
+
+        - name: Enable the detection without scheduling it
+          ansible.builtin.uri:
+            url: "{{ saved_search }}?output_mode=json"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              disabled: "0"
+              is_scheduled: "0"
+          delegate_to: localhost
+          register: enabled
+          failed_when: enabled.status != 200 or enabled.json.entry[0].content.is_scheduled | bool
+          no_log: true
+
+        - name: Run the detection once
+          ansible.builtin.uri:
+            url: "{{ saved_search }}/dispatch?output_mode=json"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              trigger_actions: "1"
+              force_dispatch: "1"
+            status_code: [200, 201]
+          delegate_to: localhost
+          register: dispatched
+          no_log: true
+
+        - name: Wait for the finding from this search job
+          ansible.builtin.uri:
+            url: "{{ es }}/public/v2/findings?earliest=-15m&latest=now"
+          delegate_to: localhost
+          register: drilldown_response
+          # Splunk can return the finding before it adds the drill-down field.
+          until: matching_findings | selectattr('drilldown_searches', 'defined') | list | length > 0
+          retries: 24
+          delay: 5
+          no_log: true
+
+        - name: Verify the complete drill-down before executing the test search
+          ansible.builtin.assert:
+            that:
+              - matching_findings | length == 1
+              - matching_findings[0].drilldown_searches is defined
+              - (matching_findings[0].drilldown_searches | from_json) == [expected]
+
+        - name: Execute the verified drill-down from the finding
+          ansible.builtin.uri:
+            url: "{{ api }}/services/search/jobs"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              search: "{{ (matching_findings[0].drilldown_searches | from_json)[0].search }}"
+              earliest_time: "{{ matching_findings[0].info_min_time }}"
+              latest_time: "{{ matching_findings[0].info_max_time }}"
+              exec_mode: oneshot
+              output_mode: json
+            status_code: [200, 201]
+          delegate_to: localhost
+          register: drilldown_result
+          no_log: true
+
+        - name: Verify that the drill-down returned the expected row
+          ansible.builtin.assert:
+            that:
+              - drilldown_result.json.results | length == 1
+              - drilldown_result.json.results[0].test_id == drilldown_id
+
+        - name: Disable the notable action and keep its stored drill-down
+          ansible.builtin.uri:
+            url: "{{ saved_search }}?output_mode=json"
+            method: POST
+            body_format: form-urlencoded
+            body:
+              disabled: "1"
+              actions: ""
+              action.notable: "0"
+          delegate_to: localhost
+          register: inactive
+          no_log: true
+
+        - name: Confirm that the disabled action still has a drill-down
+          vars:
+            content: "{{ inactive.json.entry[0].content }}"
+          ansible.builtin.assert:
+            that:
+              - not content.actions
+              - (content['action.notable.param.drilldown_searches'] | from_json) == [expected]
+
+        - name: Predict the replacement without a drill-down or artifacts
+          splunk.es.splunk_adaptive_response_notable_events: &replace_without_drilldown
+            state: replaced
+            config:
+              - correlation_search_name: "{{ detection }}"
+          check_mode: true
+          register: predicted
+
+        - name: Replace the settings without a drill-down or artifacts
+          splunk.es.splunk_adaptive_response_notable_events: *replace_without_drilldown
+          register: drilldown_replaced
+
+        - name: Repeat the replacement
+          splunk.es.splunk_adaptive_response_notable_events: *replace_without_drilldown
+          register: replaced_again
+
+        - name: Read the saved search after replacement
+          splunk.es.splunk_correlation_search_info:
+            name: "{{ detection }}"
+          register: final_search
+          no_log: true
+
+        - name: Verify that replacement cleared the old drill-down only once
+          vars:
+            content: "{{ final_search.correlation_searches.entry[0].content }}"
+          ansible.builtin.assert:
+            that:
+              - predicted.changed
+              - drilldown_replaced.changed
+              - predicted.adaptive_response_notable_events.after == drilldown_replaced.adaptive_response_notable_events.after
+              - not replaced_again.changed
+              - content.disabled | bool
+              - content.actions == 'notable'
+              - not content['action.notable.param.drilldown_searches']
+              - not content['action.notable.param.drilldown_name']
+              - not content['action.notable.param.drilldown_search']
+
+      always:
+        - name: Delete the temporary detection
+          splunk.es.splunk_correlation_searches:
+            state: deleted
+            config:
+              - name: "{{ detection }}"
+          when: created_detection is defined and created_detection.changed
+
+        - name: Close the generated test finding
+          splunk.es.splunk_finding:
+            ref_id: "{{ item }}"
+            status: closed
+            disposition: benign_positive
+          loop: "{{ matching_findings | map(attribute='event_id') | list if drilldown_response.json is defined else [] }}"
