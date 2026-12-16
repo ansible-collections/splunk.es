@@ -10,6 +10,7 @@ __metaclass__ = type
 # GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
 
 import json
+import re
 import time
 import uuid
 
@@ -38,6 +39,9 @@ except ImportError:
     AnsibleArgSpecValidator = None  # type: ignore[assignment,misc]
 
 from ansible_collections.splunk.es.plugins.module_utils import dict_utils as utils
+from ansible_collections.splunk.es.plugins.module_utils.splunk_utils import (
+    DEFAULT_API_APP_SECURITY_SUITE,
+)
 
 
 FORM_CONTENT_TYPE = "application/x-www-form-urlencoded"
@@ -343,6 +347,15 @@ class SplunkRequest:
             self.module.fail_json(msg="The resource query returned more than one object.")
 
         return found[0] if found else None
+
+    def get_es_version(self) -> tuple[int, ...]:
+        """Return the installed Enterprise Security app version as numeric components."""
+        entry = self.get_resource(f"services/apps/local/{DEFAULT_API_APP_SECURITY_SUITE}")
+        content = (entry or {}).get("content")
+        version = content.get("version") if isinstance(content, dict) else None
+        if not isinstance(version, str) or not re.fullmatch(r"\d+(?:\.\d+)+", version, re.ASCII):
+            self.module.fail_json(msg="Splunk did not return a valid Enterprise Security version.")
+        return tuple(int(part) for part in version.split("."))
 
     def run_search(self, base: str, spl: str) -> list[dict[str, Any]]:
         """Run an internal search and read its complete results.

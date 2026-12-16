@@ -17,10 +17,7 @@ Version added: 2.1.0
 
 Synopsis
 --------
-- This module allows for creation, deletion, and modification of Splunk Enterprise Security Notable Event Adaptive Responses that are associated with a correlation search
-- Tested against Splunk Enterprise Server 8.2.3
-
-
+- This module configures the notable event action on a correlation search. In Splunk Enterprise Security (ES) 8.x, this action creates a finding.
 
 
 Parameters
@@ -47,7 +44,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Configure file and directory monitoring on the system</div>
+                        <div>Configure the notable event action on a correlation search.</div>
                 </td>
             </tr>
                                 <tr>
@@ -171,7 +168,7 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Name for drill down search, Supports variable substitution with fields from the matching event.</div>
+                        <div>Name of the drill-down search. The name can include fields from the matching event.</div>
                 </td>
             </tr>
             <tr>
@@ -187,7 +184,11 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Drill down search, Supports variable substitution with fields from the matching event.</div>
+                        <div>Search to run from the finding. The search can include fields from the matching event.</div>
+                        <div>On ES 8.3 and later, reapply the drill-down settings to convert the legacy fields to JSON in <code>drilldown_searches</code> for future findings. Custom offsets require a search.</div>
+                        <div>The module manages one drill-down search per detection. It rejects changes that would overwrite multiple searches.</div>
+                        <div>To check the ES version, the module needs read access to <code>/services/apps/local/SplunkEnterpriseSecuritySuite</code>.</div>
+                        <div>Before ES 8.3, the module uses the legacy drill-down fields.</div>
                 </td>
             </tr>
             <tr>
@@ -203,7 +204,9 @@ Parameters
                 <td>
                 </td>
                 <td>
-                        <div>Assets and identities to be extracted</div>
+                        <div>Fields to extract from the event.</div>
+                        <div>If you omit this option, <code>merged</code> keeps the existing extraction settings.</div>
+                        <div>If you omit this option, <code>replaced</code> clears the extraction settings, even when the notable action is disabled.</div>
                 </td>
             </tr>
                                 <tr>
@@ -228,8 +231,7 @@ Parameters
                         </ul>
                 </td>
                 <td>
-                        <div>list of assets to extract, select any one or many of the available choices</div>
-                        <div>defaults to all available choices</div>
+                        <div>Select one or more asset fields to extract.</div>
                 </td>
             </tr>
             <tr>
@@ -275,8 +277,7 @@ Parameters
                         </ul>
                 </td>
                 <td>
-                        <div>list of identity fields to extract, select any one or many of the available choices</div>
-                        <div>defaults to &#x27;user&#x27; and &#x27;src_user&#x27;</div>
+                        <div>Select one or more identity fields to extract.</div>
                 </td>
             </tr>
             <tr>
@@ -461,10 +462,28 @@ Parameters
 
 
 
+Notes
+-----
+
+- The module does not run adaptive response actions on existing findings.
+
+
 Examples
 --------
 
 .. code-block:: yaml
+
+    - name: Configure a drill-down search for new findings
+      splunk.es.splunk_adaptive_response_notable_events:
+        state: merged
+        config:
+          - correlation_search_name: Ansible Test
+            name: Failed authentication
+            description: Review related authentication events.
+            drilldown_name: Events for this user
+            drilldown_search: 'index=authentication user="$user$"'
+            drilldown_earliest_offset: $info_min_time$
+            drilldown_latest_offset: $info_max_time$
 
     # Using gathered
     # --------------
@@ -827,15 +846,16 @@ Common return values are documented `here <https://docs.ansible.com/ansible/late
                     <b>gathered</b>
                     <a class="ansibleOptionLink" href="#return-gathered" title="Permalink to this return value"></a>
                     <div style="font-size: small">
-                      <span style="color: purple">dictionary</span>
+                      <span style="color: purple">list</span> / elements=dictionary
                     </div>
                 </td>
                 <td>when state is <em>gathered</em></td>
                 <td>
-                            <div>Facts about the network resource gathered from the remote device as structured data.</div>
+                            <div>The notable event configuration for each requested correlation search.</div>
+                            <div>If a detection has multiple drill-down searches, the module omits their fields and returns a warning.</div>
                     <br/>
                         <div style="font-size: smaller"><b>Sample:</b></div>
-                        <div style="font-size: smaller; color: blue; word-wrap: break-word; word-break: break-all;">This output will always be in the same format as the module argspec.</div>
+                        <div style="font-size: smaller; color: blue; word-wrap: break-word; word-break: break-all;">[{"correlation_search_name": "Ansible Test", "severity": "low", "security_domain": "access"}]</div>
                 </td>
             </tr>
     </table>

@@ -248,3 +248,31 @@ def test_csv_publication_uses_streaming_field_selection(splunk_request, columns,
         assert len(commands) == 3
     assert all(not command.startswith("table ") for command in commands)
     assert commands[-1].startswith("outputlookup append=false ")
+
+
+@pytest.mark.parametrize(
+    "version, expected", [("7.3.2", (7, 3, 2)), ("8.3", (8, 3)), ("8.10.1", (8, 10, 1))]
+)
+def test_get_es_version(splunk_request, version, expected):
+    splunk_request.get_by_path.return_value = {
+        "entry": [{"content": {"version": version}}],
+        "generator": {"version": "10.4.1"},
+    }
+    assert splunk_request.get_es_version() == expected
+    splunk_request.get_by_path.assert_called_once_with(
+        "services/apps/local/SplunkEnterpriseSecuritySuite", {"count": 0}
+    )
+
+
+@pytest.mark.parametrize("entry", [[], [{}], [{"content": {}}]])
+def test_missing_es_version(splunk_request, entry):
+    splunk_request.get_by_path.return_value = {"entry": entry}
+    with pytest.raises(AnsibleActionFail, match="Enterprise Security version"):
+        splunk_request.get_es_version()
+
+
+@pytest.mark.parametrize("version", [None, 8, "8", "8.x", "", "8.3.bad", "8.\u0663"])
+def test_invalid_es_version(splunk_request, version):
+    splunk_request.get_by_path.return_value = {"entry": [{"content": {"version": version}}]}
+    with pytest.raises(AnsibleActionFail, match="Enterprise Security version"):
+        splunk_request.get_es_version()
