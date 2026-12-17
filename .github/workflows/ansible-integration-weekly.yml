@@ -15,18 +15,19 @@ concurrency:
 
 jobs:
   approve:
-    name: Approve Integration
+    name: Approve manual integration tests
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    environment:
-      name: ${{ github.event_name == 'schedule' && 'eco-splunk-scheduled' || 'eco-splunk-protected' }}
+    environment: eco-splunk-protected
     steps:
       - run: echo "Deployment approved"
 
   integration-weekly:
     name: "Integration (${{ matrix.ansible_version }})"
+    needs: approve
+    if: >-
+      !cancelled() && (github.event_name == 'schedule' || needs.approve.result == 'success')
     runs-on: [self-hosted]
-    needs:
-      - approve
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -67,4 +68,7 @@ jobs:
     permissions: {}
     steps:
       - name: Check the approval and test results
-        run: test "${{ needs.approve.result }}" = success && test "${{ needs.integration-weekly.result }}" = success
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          allowed-skips: ${{ github.event_name == 'schedule' && 'approve' || '[]' }}
+          jobs: ${{ toJSON(needs) }}

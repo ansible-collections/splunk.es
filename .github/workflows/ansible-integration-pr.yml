@@ -144,15 +144,9 @@ jobs:
     permissions: {}
     steps:
       - name: Check the selection, approval, and test results
-        env:
-          SELECTED: ${{ needs.determine-integration-targets.outputs.run-integration }}
-          SELECTION: ${{ needs.determine-integration-targets.result }}
-          APPROVAL: ${{ needs.approve.result }}
-          TESTS: ${{ needs.integration-pr.result }}
-        run: |
-          [[ "$SELECTION" == success ]]
-          if [[ "$SELECTED" == false ]]; then
-            [[ "$APPROVAL" == skipped && "$TESTS" == skipped ]]
-          else
-            [[ "$SELECTED" == true && "$APPROVAL" == success && "$TESTS" == success ]]
-          fi
+        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
+          allowed-skips: >-
+            ${{ needs.determine-integration-targets.outputs.run-integration == 'false'
+                && 'approve, integration-pr' || '[]' }}
