@@ -16,7 +16,7 @@ short_description: Read source settings and precedence for Splunk ES assets and 
 description:
   - Return source registration settings and the complete precedence order for the selected entity type.
   - Source registration does not confirm that ES has processed the source records.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

@@ -18,7 +18,7 @@ description:
   - Use C(splunk_asset_identity_source) to register a lookup with ES.
   - Use one writer for each table. KV Store updates across multiple requests are not atomic.
   - CSV operations require search access. Publication requires permission to create and delete temporary KV Store resources.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

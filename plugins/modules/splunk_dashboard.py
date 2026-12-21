@@ -10,7 +10,7 @@ description:
   - Supply only the settings to change. A definition replaces the complete dashboard content.
   - Use M(splunk.es.splunk_dashboard_info) to read dashboards, including legacy views.
   - Splunk saves the definition and permissions separately. If a permission change fails, the definition can already have changed.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

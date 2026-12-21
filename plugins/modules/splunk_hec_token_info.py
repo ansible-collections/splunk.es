@@ -16,7 +16,7 @@ description:
   - HEC tokens authorize applications to send events to a shared HTTP receiver.
   - This module does not change configuration or return shared listener configuration.
   - Use the httpapi connection with management credentials. The Cloud ACS API is outside this module.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

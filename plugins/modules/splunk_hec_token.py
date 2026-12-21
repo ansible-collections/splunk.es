@@ -19,7 +19,7 @@ description:
   - Splunk generates token values. This module cannot import or rotate token values.
   - This module does not use the Cloud ACS API.
   - Use M(splunk.es.splunk_hec_token_info) to query token configuration.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:
