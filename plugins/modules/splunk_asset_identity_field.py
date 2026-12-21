@@ -16,7 +16,7 @@ short_description: Manage custom field definitions for Splunk ES assets and iden
 description:
   - Create, update, or remove custom field definitions, including matching keys, tags, and multivalue limits.
   - Use one writer for the shared field configuration.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

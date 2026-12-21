@@ -25,7 +25,7 @@ description:
   - Global proxy and parser settings are outside this module.
   - This module does not manage Threat Intelligence Management (Cloud).
   - Use M(splunk.es.splunk_threat_intelligence_info) to query source configuration.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

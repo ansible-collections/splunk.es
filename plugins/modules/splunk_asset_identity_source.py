@@ -18,7 +18,7 @@ description:
   - Use one writer for each source and its shared precedence configuration.
   - ES processes sources asynchronously. A source change does not confirm that enrichment is complete.
   - Some ES 8.x releases report C(identity_manager) errors for KV Store sources.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

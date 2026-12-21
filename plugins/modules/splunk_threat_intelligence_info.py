@@ -19,7 +19,7 @@ description:
   - Return available processing status fields supplied by Splunk.
   - POST arguments are redacted because they can contain credentials.
   - This module does not query indicators or Threat Intelligence Management (Cloud).
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

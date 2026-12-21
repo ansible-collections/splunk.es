@@ -16,7 +16,7 @@ short_description: Read lookup definitions, settings, and records from Splunk
 description:
   - Return metadata and record counts for CSV and KV Store lookup definitions. Optionally return their contents.
   - Reading CSV data requires search access.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

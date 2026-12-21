@@ -19,7 +19,7 @@ description:
   - ES enrichment runs asynchronously. A source write does not confirm that enrichment is complete.
   - KV Store updates across multiple requests are not atomic. A failure can leave partial changes.
   - CSV writes require search access and permission to create temporary KV Store resources.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

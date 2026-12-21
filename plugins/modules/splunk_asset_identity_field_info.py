@@ -15,7 +15,7 @@ module: splunk_asset_identity_field_info
 short_description: Read field definitions and limits for Splunk ES assets and identities
 description:
   - Return standard and custom field definitions, matching flags, tag flags, and multivalue limits for the selected entity type.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

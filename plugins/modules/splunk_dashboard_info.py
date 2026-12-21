@@ -9,7 +9,7 @@ description:
   - Read all accessible dashboards that match every supplied filter through the Splunk HTTPAPI connection.
   - The module skips each unreadable dashboard definition and issues a warning. This also applies to exact ID queries.
   - Include legacy dashboards for inspection. M(splunk.es.splunk_dashboard) manages SimpleXML and Dashboard Studio dashboards.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   name:
     description:

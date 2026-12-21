@@ -16,7 +16,7 @@ short_description: Query source records and merged asset or identity data in Spl
 description:
   - Return raw records from one source or query merged entities produced by ES.
   - Effective results reflect the latest completed ES processing. Source changes can appear later.
-version_added: "6.1.0"
+version_added: "7.0.0"
 options:
   lookup_type:
     description:

@@ -9,7 +9,7 @@ description:
 - A saved search stores an SPL query in a Splunk app.
 - Saved searches can run on a schedule and trigger alert actions.
 - This module uses the Splunk platform REST API through the HTTPAPI connection.
-version_added: 6.1.0
+version_added: 7.0.0
 options:
   name:
     description:
